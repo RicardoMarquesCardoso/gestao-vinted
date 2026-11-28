@@ -236,7 +236,7 @@ Para não ter de mudar a estrutura da base de dados a cada nova ideia, as config
 | `promocoes` | Promoções recebidas de outra app (as 50 mais recentes) |
 | `promocoes_vistas` | Promoções dispensadas do Painel |
 | `sets_avaliar` | Sets que acompanhávamos sem os ter (antigo botão *Acompanhar*, substituído pelo *Procurar no eBay*): a tarefa diária continua a ir buscar o eBay deles |
-| `ebay_pesquisas` | Pesquisas do eBay por set: `{ data, mediana, anuncios, auto? }`, do botão *Procurar no eBay* ou da rotação automática do Continente (`auto: true`). No máximo uma por set a cada 7 dias. Escreve-se só pela função SQL `registar_pesquisa_ebay` |
+| `ebay_pesquisas` | Pesquisas do eBay por set: `{ data, mediana, anuncios, auto? }`, do botão *Procurar no eBay* ou da rotação automática das lojas (`auto: true`). No máximo uma por set a cada 7 dias. Escreve-se só pela função SQL `registar_pesquisa_ebay` |
 | `token_rotacao_ebay` | Código que o pg_cron envia à função `ebay-rotacao` |
 
 ---
@@ -448,8 +448,8 @@ Se já temos o set, o detalhe mostra o cartão **Em stock** (`NossoStock`): uma 
 
 Tocar num set da lista abre o mesmo detalhe do modo "Um set" (`components/DetalheSet.tsx`, `JanelaSet`), com o preço da promoção no topo e as nossas vendas desse set. É calculado na hora com o que a app já tem carregado (vendas, `mercado-sets.json`, catálogo, pesquisas do eBay guardadas). Só o botão *Procurar no eBay* guarda alguma coisa (ver abaixo).
 
-- **Escolhe-se a loja** (seletor com as lojas que já enviaram listas, ex.: *Continente*) e a app mostra a **lista mais recente dessa loja** (`lojasRecebidas`). *Outra lista* deixa colar uma lista à mão: os números, ou o texto copiado da página da loja; `extrairItens` encontra os sets, os preços e as percentagens (ignora códigos de barras e números que não são sets).
-- **Desconto extra** (pedido do Ricardo): promoções que a lista não mostra e valem para tudo, ex.: **10% em cartão no Continente**. Aplica-se sobre o preço de cada set: 100 € a −30% = 70 €, e com os 10% do cartão fica **63 €**. Vem preenchido com o valor da loja (`EXTRA_POR_LOJA` em `lib/promocoes.ts`: Continente 10%) e pode mudar-se quando houver uma promoção melhor. Numa lista colada sem preços, é o desconto da loja sobre o PVP.
+- **Escolhe-se a loja** (seletor com as lojas que já enviaram listas, ex.: *Continente*, *El Corte Inglés*) e a app mostra a **lista mais recente dessa loja** (`lojasRecebidas`). Ao abrir, vem a loja da promoção tocada no Painel; senão a **última escolhida neste dispositivo** (`gv.lojaPromocao`); senão a da lista mais recente. O nome da loja compara-se sem acentos nem maiúsculas (`chaveLoja`, `mesmaLoja`). *Outra lista* deixa colar uma lista à mão: os números, ou o texto copiado da página da loja; `extrairItens` encontra os sets, os preços e as percentagens (ignora códigos de barras e números que não são sets).
+- **Desconto extra** (pedido do Ricardo): promoções que a lista não mostra e valem para tudo, ex.: **10% em cartão no Continente**. Aplica-se sobre o preço de cada set: 100 € a −30% = 70 €, e com os 10% do cartão fica **63 €**. Vem preenchido com o valor da loja (`EXTRA_POR_LOJA` em `lib/promocoes.ts`: Continente 10%, El Corte Inglés 0%) e pode mudar-se quando houver uma promoção melhor. Numa lista colada sem preços, é o desconto da loja sobre o PVP.
 
 ```
 PVP              = o da loja (se vier na lista), senão o da Brickset (LEGO Alemanha)
@@ -467,7 +467,7 @@ A *Simular promoção anunciada* foi retirada (pedido do Ricardo, nov/2026): o "
 
 **⚡ Pode esgotar** (`sinaisEsgotar`, para comprar logo): sai de produção nos próximos 6 meses ou já saiu (Brickset), no eBay pedem pelo menos o PVP (novo), ou nós vendemos esse set em ~30 dias ou menos (mediana). Não sabemos o stock da loja, por isso é uma estimativa. O botão *⚡ Só os que podem esgotar* filtra a lista. O botão *Retirado há +6 meses* mostra só os sets que saíram de produção há pelo menos 6 meses (data de retirada da Brickset; sets sem data não entram, `retiradoHaMeses`); os dois filtros podem usar-se juntos.
 
-Na ordem *Recomendação*, os que compensam aparecem primeiro, pelo **lucro seguro** (o lucro mesmo que a venda fique abaixo do esperado pelo erro típico da fonte). Numa lista recebida mostram-se só os que compensam e os que têm desconto; os outros ficam em *Mostrar os outros N*. **Diversificar por tema:** no máximo 2 compras do mesmo tema por promoção. Mostra o total a gastar, descarrega para Excel (CSV) A lista não pede o eBay ao abrir: usa as pesquisas guardadas (os sets do Continente vão sendo procurados sozinhos, ver *Rotação do Continente*) e o eBay da tarefa diária. Para pesquisar já um set, toca-se nele e carrega-se em *Procurar no eBay*.
+Na ordem *Recomendação*, os que compensam aparecem primeiro, pelo **lucro seguro** (o lucro mesmo que a venda fique abaixo do esperado pelo erro típico da fonte). Numa lista recebida mostram-se só os que compensam e os que têm desconto; os outros ficam em *Mostrar os outros N*. **Diversificar por tema:** no máximo 2 compras do mesmo tema por promoção. Mostra o total a gastar, descarrega para Excel (CSV) A lista não pede o eBay ao abrir: usa as pesquisas guardadas (os sets das listas das lojas vão sendo procurados sozinhos, ver *Rotação das lojas*) e o eBay da tarefa diária. Para pesquisar já um set, toca-se nele e carrega-se em *Procurar no eBay*.
 
 A app **não abre o link da loja**: o browser não deixa uma página ler outros sites, e fazê-lo num servidor seria recolha automática (termos de uso).
 
@@ -496,18 +496,18 @@ O ecrã **Vale a pena?** precisa do eBay de sets que talvez nunca tivemos, e a t
 
 Se as chaves ainda não estiverem no Supabase, a função responde `sem_chaves` e o botão avisa que faltam; nada fica guardado.
 
-### Rotação do Continente (função `ebay-rotacao`)
+### Rotação das lojas (função `ebay-rotacao`)
 
-Para o eBay já estar lá quando chega uma promoção, os sets do **Continente** vão sendo procurados sozinhos (pedido do Ricardo, nov/2026):
+Para o eBay já estar lá quando chega uma promoção, os sets das listas das lojas (**Continente**, **El Corte Inglés**…) vão sendo procurados sozinhos (pedido do Ricardo, nov/2026; o El Corte Inglés entrou a 28/11/2026):
 
 - O **pg_cron** do Supabase chama a função `ebay-rotacao` **a cada 7 minutos**, com o código `definicoes.token_rotacao_ebay`. Cada chamada procura **1 set**, nas 4 lojas do eBay uma de cada vez, com 2 s entre pedidos. Assim as chamadas ficam espalhadas pelo dia.
-- Qual set: a função SQL `sets_rotacao_ebay` escolhe da **última lista do Continente** os que não temos em stock (esses já vêm na tarefa diária) e não foram procurados há menos de 7 dias: primeiro os nunca procurados com desconto, depois os outros, depois os mais antigos.
+- Qual set: a função SQL `sets_rotacao_ebay` escolhe da **última lista de cada loja** (sem repetidos; "com desconto" se tiver desconto em alguma loja) os que não temos em stock (esses já vêm na tarefa diária) e não foram procurados há menos de 7 dias: primeiro os nunca procurados com desconto, depois os outros, depois os mais antigos.
 - **No máximo 200 sets por dia** (hora de Lisboa), ~800 das 5000 chamadas diárias da Browse API. Em nov/2026 a lista tinha 647 sets (603 sem os nossos): a primeira volta demora ~3 dias; depois, com a regra dos 7 dias, são ~90 por dia.
 - Para parar: `select cron.unschedule('ebay-rotacao');` no SQL Editor do Supabase.
 
 ### Promoções enviadas por outra app (função `receber_promocao`)
 
-Uma app externa (ex.: a do Ricardo que tira a lista de LEGO em promoção no Continente) pode enviar a lista sozinha. A VinteDuo mostra-a no Painel com quantos sets compensam; tocar abre o **Vale a pena? → Promoção da loja** já preenchido (`#/avaliar/promo/<id>`).
+Uma app externa (ex.: a do Ricardo que tira as listas de LEGO em promoção no Continente e no El Corte Inglés) pode enviar as listas sozinha, **um pedido por loja**, com o nome da loja sempre igual (ex.: `"Continente"`, `"El Corte Inglés"`). A VinteDuo mostra-a no Painel com quantos sets compensam; tocar abre o **Vale a pena? → Promoção da loja** já preenchido (`#/avaliar/promo/<id>`).
 
 - **Como enviar:** `POST https://hunuxphczekrxilfmthb.supabase.co/rest/v1/rpc/receber_promocao`, com os cabeçalhos `apikey: <chave publishable>` e `Content-Type: application/json`, e o corpo:
 
@@ -534,8 +534,8 @@ Uma app externa (ex.: a do Ricardo que tira a lista de LEGO em promoção no Con
 
   Preço usado: `preco`; senão `pvp` × (1 − `desconto` ÷ 100). São obrigatórios `token`, `loja` e `itens` (ou, em alternativa, `texto`: a lista como se cola na app, onde cada set pode ter o preço `63,74 €` ou o desconto `-30%` na linha ou por baixo). `valida_ate` é opcional. Para compatibilidade, aceita-se ainda `desconto` no topo, aplicado aos itens sem preço nem desconto. Resposta: `{"ok": true, "id": "…"}`.
 - **O código secreto** está em `definicoes.token_promocoes`, e vê-se e copia-se em **Definições → Receber promoções de outra app**, onde também estão estas instruções. Só deixa entregar promoções: não dá acesso a mais nada. Nunca vai para o código nem para o chat.
-- **Onde ficam:** em `definicoes.promocoes`, as 50 mais recentes, e cada receção fica no histórico. O Painel mostra as dos últimos 7 dias, ou as que ainda estão dentro de `valida_ate`, até serem dispensadas.
-- **Preço de cada set**, por esta ordem: (1) o preço final (`preco`, ou no texto o mais baixo da linha do set e das seguintes sem outro set; um preço absurdo face ao PVP, < 20% ou > 105%, é ignorado); (2) PVP × (1 − **desconto do set**: `desconto`, ou no texto a maior percentagem, ex.: `-30%`); (3) PVP × (1 − desconto geral). O PVP é o da loja (`pvp`) se vier, senão o da Brickset. Atenção: uma percentagem que não seja desconto (ex.: "IVA 23%") junto ao set seria lida como desconto. Código: `extrairItens` (`lib/avaliar.ts`), `lib/promocoes.ts`, `components/CartaoPromocoes.tsx`.
+- **Onde ficam:** em `definicoes.promocoes`, as **7 mais recentes de cada loja** (desde 28/11/2026; antes as 50 mais recentes, todas juntas), e cada receção fica no histórico. A loja compara-se sem acentos nem maiúsculas (`chave_loja` no SQL, `chaveLoja` na app). A função bloqueia a linha enquanto grava (`for update`), para duas listas enviadas ao mesmo tempo não se apagarem. O Painel mostra **só a lista mais recente de cada loja**, se for dos últimos 7 dias ou ainda estiver dentro de `valida_ate`, até ser dispensada; as anteriores da mesma loja já não aparecem.
+- **Preço de cada set**, por esta ordem: (1) o preço final (`preco`, ou no texto o mais baixo da linha do set e das seguintes sem outro set; um preço absurdo face ao PVP, < 20% ou > 105%, é ignorado); (2) PVP × (1 − **desconto do set**: `desconto`, ou no texto a maior percentagem, ex.: `-30%`); (3) PVP × (1 − desconto geral). O PVP é o da loja (`pvp`) se vier, senão o da Brickset. Atenção: uma percentagem que não seja desconto (ex.: "IVA 23%") junto ao set seria lida como desconto. Código: `extrairItens` (`lib/avaliar.ts`), `lib/promocoes.ts`, `components/CartaoPromocoes.tsx`. Testes: `tests/promocoes.test.ts` (regras) e `tests/navegador/promocoes.test.mjs` (Painel e seletor com duas lojas).
 
 ### As chaves (segredos)
 
@@ -656,7 +656,7 @@ scripts/
 .github/workflows/          as GitHub Actions (catalogo.yml, mercado.yml)
 supabase/schema.sql         tabelas, regras de segurança e funções da base de dados
 supabase/functions/ebay-set Edge Function: eBay de um set, pedido no botão (só para membros)
-supabase/functions/ebay-rotacao Edge Function: rotação automática dos sets do Continente (pg_cron)
+supabase/functions/ebay-rotacao Edge Function: rotação automática dos sets das lojas (pg_cron)
 supabase/functions/_shared/ebay.ts pesquisa do eBay partilhada pelas duas
 tests/                      testes automáticos da lógica (*.test.ts)
 tests/navegador/            testes de ecrã (Playwright) com o Supabase simulado (comum.mjs)

@@ -16,7 +16,7 @@ import { CHAVE_MODELO_ANUNCIO, MODELO_PADRAO, TEXTO_ALTERNATIVO, modeloAnuncio }
 import type { ModeloAnuncio } from '../lib/anuncio';
 import { CHAVE_REGRAS, REGRAS_PADRAO, regrasPlano } from '../lib/plano';
 import { MIN_SETS_CALIBRACAO, calibrarEbay, useMercado } from '../lib/investimento';
-import { CHAVE_TOKEN_PROMOCOES, promocoesRecebidas } from '../lib/promocoes';
+import { CHAVE_TOKEN_PROMOCOES, lojasRecebidas } from '../lib/promocoes';
 import { SUPABASE_KEY, SUPABASE_URL } from '../config';
 import { codigoBotaoWallapop } from '../lib/wallapop';
 import { plataformaDaConta } from '../lib/anuncios';
@@ -435,15 +435,15 @@ function CartaoRegrasPlano() {
 }
 
 /**
- * Instruções para outra app enviar listas de promoções (ex.: Continente) automaticamente.
+ * Instruções para outra app enviar listas de promoções (Continente, El Corte Inglés…) automaticamente.
  * Mostra o endereço, a chave pública e o código secreto (escondido; só os membros veem esta página),
- * e a última promoção recebida. A função do lado do Supabase é receber_promocao (schema.sql).
+ * e a última lista recebida de cada loja. A função do lado do Supabase é receber_promocao (schema.sql).
  */
 function CartaoReceberPromocoes() {
   const { dados, aviso } = useDados();
   const [ver, setVer] = useState(false);
   const token = String(dados.definicoes.find((d) => d.chave === CHAVE_TOKEN_PROMOCOES)?.valor ?? '');
-  const ultima = promocoesRecebidas(dados.definicoes)[0];
+  const lojas = lojasRecebidas(dados.definicoes);
   const url = `${SUPABASE_URL}/rest/v1/rpc/receber_promocao`;
   async function copiar(texto: string, o: string) {
     try {
@@ -456,7 +456,7 @@ function CartaoReceberPromocoes() {
   return (
     <Cartao titulo="Receber promoções de outra app">
       <p className="mudo">
-        Outra app pode enviar listas de LEGO em promoção (ex.: Continente). Aparecem no Painel com os sets que compensam. Faz um pedido <strong>POST</strong> para o
+        Outra app pode enviar listas de LEGO em promoção (ex.: Continente, El Corte Inglés). Aparecem no Painel com os sets que compensam. Um pedido <strong>POST</strong> por loja para o
         endereço abaixo, com os cabeçalhos <code>apikey</code> e <code>Content-Type: application/json</code>.
       </p>
       <dl className="detalhes">
@@ -485,8 +485,8 @@ function CartaoReceberPromocoes() {
           </dd>
         </div>
         <div>
-          <dt>Última recebida</dt>
-          <dd>{ultima ? `${ultima.loja} · ${fmtQuando(ultima.recebida)}` : '—'}</dd>
+          <dt>Últimas recebidas</dt>
+          <dd>{lojas.length ? lojas.map((x) => `${x.loja} · ${fmtQuando(x.ultima.recebida)}`).join(' | ') : '—'}</dd>
         </div>
       </dl>
       <pre className="codigo">{`{
@@ -503,7 +503,8 @@ function CartaoReceberPromocoes() {
       <p className="mudo pequeno">
         Em cada item: <code>set</code> (obrigatório); <code>pvp</code> = preço original na loja (€); <code>preco</code> = preço final, já com desconto (€); <code>desconto</code> = desconto
         em % (ex.: 30). Basta um de <code>preco</code> ou <code>desconto</code>. Sem <code>pvp</code>, usa-se o PVP da Brickset. Se vierem os dois, conta o <code>preco</code>.{' '}
-        <code>valida_ate</code> é opcional. Em vez de <code>itens</code> pode enviar-se <code>texto</code> (a lista como se cola na app). Guardar o código só na outra app; nunca o publicar.
+        <code>valida_ate</code> é opcional. Em vez de <code>itens</code> pode enviar-se <code>texto</code> (a lista como se cola na app). Cada loja num pedido, com o nome sempre igual
+        (ex.: <code>"El Corte Inglés"</code>); guardam-se as 7 listas mais recentes de cada loja. Guardar o código só na outra app; nunca o publicar.
       </p>
     </Cartao>
   );

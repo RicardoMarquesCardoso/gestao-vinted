@@ -266,13 +266,24 @@ language sql stable security definer set search_path to 'public' as $$
 $$;
 
 -- ---------------------------------------------------------------------
--- 7) Receber promoções de lojas enviadas por outra app (ex.: Continente)
+-- 7) Receber promoções de lojas enviadas por outra app (Continente, El Corte Inglés…)
 --    POST /rest/v1/rpc/receber_promocao com o código definicoes.token_promocoes.
---    Guarda em definicoes.promocoes (as 50 mais recentes) e regista no histórico.
+--    Guarda em definicoes.promocoes (as 7 mais recentes de cada loja; a loja compara-se sem
+--    acentos nem maiúsculas, chave_loja) e regista no histórico. Bloqueia a linha (for update)
+--    para duas listas enviadas ao mesmo tempo não se apagarem (28/11/2026).
 -- ---------------------------------------------------------------------
 insert into public.definicoes (chave, valor)
 values ('token_promocoes', to_jsonb(replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '')))
 on conflict (chave) do nothing;
+
+create or replace function public.chave_loja(loja text)
+returns text
+language sql immutable set search_path to 'public' as $$
+  select lower(trim(translate(coalesce(loja, ''),
+    'ÁÀÂÃÄÅáàâãäåÉÈÊËéèêëÍÌÎÏíìîïÓÒÔÕÖóòôõöÚÙÛÜúùûüÇçÑñ',
+    'AAAAAAaaaaaaEEEEeeeeIIIIiiiiOOOOOoooooUUUUuuuuCcNn')));
+$$;
+revoke all on function public.chave_loja(text) from public, anon, authenticated;
 
 create or replace function public.receber_promocao(
   token text,
@@ -297,13 +308,26 @@ begin
     raise exception 'itens tem de ser uma lista (no máximo 2000)';
   end if;
   if desconto is not null and (desconto < 0 or desconto > 90) then raise exception 'Desconto fora de 0–90'; end if;
+
   nova := jsonb_strip_nulls(jsonb_build_object(
-    'id', gen_random_uuid(), 'recebida', now(), 'loja', left(trim(loja), 60),
-    'texto', texto, 'desconto', desconto, 'itens', itens, 'valida_ate', valida_ate));
-  select coalesce(valor, '[]'::jsonb) into lista from definicoes where chave = 'promocoes';
-  lista := jsonb_build_array(nova) || coalesce(lista, '[]'::jsonb);
+    'id', gen_random_uuid(),
+    'recebida', now(),
+    'loja', left(trim(loja), 60),
+    'texto', texto,
+    'desconto', desconto,
+    'itens', itens,
+    'valida_ate', valida_ate
+  ));
+  -- for update: outra lista que chegue ao mesmo tempo espera por esta e junta-se depois
+  select valor into lista from definicoes where chave = 'promocoes' for update;
+  lista := jsonb_build_array(nova) || (case when jsonb_typeof(lista) = 'array' then lista else '[]'::jsonb end);
+  -- Guardar só as 7 mais recentes de cada loja (a lista vai da mais recente para a mais antiga)
   select coalesce(jsonb_agg(x order by i), '[]'::jsonb) into lista
-    from jsonb_array_elements(lista) with ordinality as t(x, i) where i <= 50;
+    from (
+      select x, i, row_number() over (partition by public.chave_loja(x ->> 'loja') order by i) as n
+      from jsonb_array_elements(lista) with ordinality as t(x, i)
+    ) q
+    where n <= 7;
   insert into definicoes (chave, valor) values ('promocoes', lista)
     on conflict (chave) do update set valor = excluded.valor;
   insert into historico (utilizador, tabela, registo_id, acao, antes, depois)
@@ -316,12 +340,13 @@ grant execute on function public.receber_promocao(text, text, text, numeric, jso
 
 -- ---------------------------------------------------------------------
 -- 8) eBay: pesquisas guardadas (definicoes.ebay_pesquisas) e rotação automática
---    dos sets do Continente (pedido do Ricardo, nov/2026).
+--    dos sets das lojas com promoções (Continente, El Corte Inglés…) (pedido do Ricardo, nov/2026).
 --    - registar_pesquisa_ebay: junta UMA pesquisa ao objeto { set: { data, mediana, anuncios } },
 --      sem apagar as outras (merge atómico). Chamada pela função ebay-set (botão "Procurar no
 --      eBay", com o token de quem pede: tem de ser membro) e pela função ebay-rotacao (com o
 --      token_rotacao_ebay; essas ficam com "auto": true).
---    - sets_rotacao_ebay: os próximos sets a procurar: os da última lista do Continente que não
+--    - sets_rotacao_ebay: os próximos sets a procurar: os da última lista de cada loja (sem repetidos;
+--      "com desconto" se tiver desconto em alguma loja; até 28/11/2026 era só o Continente) que não
 --      temos em stock (esses já vêm na tarefa diária) e não foram procurados há menos de 7 dias.
 --      Primeiro os nunca procurados com desconto, depois os outros nunca procurados, depois os
 --      mais antigos. No máximo 200 automáticos por dia (hora de Lisboa).
@@ -370,16 +395,19 @@ language sql stable security definer set search_path to 'public' as $$
   feitos_hoje as (
     select count(*) as n from pesq, hoje where pesq.v ->> 'data' = to_char(hoje.d, 'YYYY-MM-DD') and (pesq.v ->> 'auto') = 'true'
   ),
-  ultima as (
-    select x from definicoes d, jsonb_array_elements(case when jsonb_typeof(d.valor) = 'array' then d.valor else '[]'::jsonb end) as x
-    where d.chave = 'promocoes' and x ->> 'loja' = 'Continente'
-    order by x ->> 'recebida' desc limit 1
+  -- A última lista de cada loja
+  ultimas as (
+    select distinct on (public.chave_loja(x ->> 'loja')) x
+    from definicoes d, jsonb_array_elements(case when jsonb_typeof(d.valor) = 'array' then d.valor else '[]'::jsonb end) as x
+    where d.chave = 'promocoes'
+    order by public.chave_loja(x ->> 'loja'), x ->> 'recebida' desc
   ),
+  -- Os sets dessas listas, sem repetidos; "com desconto" se tiver desconto em alguma loja
   itens as (
     select regexp_replace(trim(i ->> 'set'), '-\d+$', '') as s,
            bool_or(i ->> 'desconto' is not null
                    or (i ->> 'preco' ~ '^\d+(\.\d+)?$' and i ->> 'pvp' ~ '^\d+(\.\d+)?$' and (i ->> 'preco')::numeric < (i ->> 'pvp')::numeric)) as com_desconto
-    from ultima, jsonb_array_elements(case when jsonb_typeof(ultima.x -> 'itens') = 'array' then ultima.x -> 'itens' else '[]'::jsonb end) as i
+    from ultimas, jsonb_array_elements(case when jsonb_typeof(ultimas.x -> 'itens') = 'array' then ultimas.x -> 'itens' else '[]'::jsonb end) as i
     where trim(i ->> 'set') ~ '^\d{3,7}(-\d+)?$'
     group by 1
   )

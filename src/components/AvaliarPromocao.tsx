@@ -3,10 +3,13 @@
 // UMA SÓ LINHA NO TOPO (pedido do Ricardo, nov/2026; antes havia dois separadores, "Um set" e
 // "Promoção da loja"): loja · procurar set · desconto, lado a lado.
 //
-// ESCOLHER A LOJA: as lojas com listas recebidas de outra app (lib/promocoes.ts, ex.: Continente)
-// aparecem no seletor; escolher uma mostra a lista MAIS RECENTE dessa loja (cada set com o seu
+// ESCOLHER A LOJA: as lojas com listas recebidas de outra app (lib/promocoes.ts: Continente,
+// El Corte Inglés…) aparecem no seletor; escolher uma mostra a lista MAIS RECENTE dessa loja (cada set com o seu
 // PVP, preço e/ou desconto). "Outra lista" deixa colar uma lista à mão: os números, ou o texto
 // copiado da página da loja (a app encontra os n.º de set, os preços e as percentagens sozinha).
+// Ao abrir: a loja da promoção tocada no Painel; senão a última escolhida neste dispositivo
+// (localStorage gv.lojaPromocao, pedido do Ricardo a 28/11/2026); senão a da lista mais recente.
+// A loja compara-se sem acentos nem maiúsculas (mesmaLoja).
 //
 // PROCURAR UM SET: filtra a lista pelo n.º (começa por…) ou pelo nome. Se o n.º não estiver na
 // lista (ou não houver lista), mostra o detalhe do set (components/DetalheSet.tsx): até que preço
@@ -14,7 +17,7 @@
 //
 // DESCONTO EXTRA: promoções que a lista não mostra e valem para tudo, ex.: 10% em cartão no
 // Continente. Aplica-se sobre o preço de cada set (100 € a −30% = 70 €; com 10% em cartão = 63 €).
-// Vem preenchido com o valor da loja (Continente 10%, EXTRA_POR_LOJA) e pode mudar-se quando houver
+// Vem preenchido com o valor da loja (Continente 10%, El Corte Inglés 0%, EXTRA_POR_LOJA) e pode mudar-se quando houver
 // uma promoção melhor. Numa lista colada sem preços, é o desconto da loja sobre o PVP.
 //
 // Para cada set, lib/avaliar.ts (avaliarPromocao) diz se compensa, em que escalão e quantas
@@ -44,7 +47,7 @@ import type { LinhaPromo, NomeEscalao } from '../lib/avaliar';
 import { descarregar, paraCsv } from '../lib/csv';
 import { fmtDataHora, fmtEuro, hoje, lerNumero, plural } from '../lib/format';
 import { useMercado } from '../lib/investimento';
-import { descontoDe, extraPadrao, lojasRecebidas, promocoesRecebidas, setsDaPromocao } from '../lib/promocoes';
+import { descontoDe, extraPadrao, lojasRecebidas, mesmaLoja, promocoesRecebidas, setsDaPromocao } from '../lib/promocoes';
 import { useDados } from '../state';
 import { useCatalogoSets } from './catalogo';
 import { Cartao } from './ui';
@@ -54,6 +57,15 @@ import { useAbrir } from './acoes';
 const NOME_ESCALAO: Record<NomeEscalao, string> = { rara: 'oportunidade rara', otimo: 'muito bom', bom: 'bom' };
 /** Valor do seletor para escrever/colar uma lista à mão. */
 const MANUAL = '';
+/** Última loja escolhida neste dispositivo. */
+const CHAVE_LOJA = 'gv.lojaPromocao';
+const lojaGuardada = () => {
+  try {
+    return localStorage.getItem(CHAVE_LOJA);
+  } catch {
+    return null;
+  }
+};
 const SET_VALIDO = /^\d{3,7}(-\d+)?$/;
 const pct = (x: number) => String(Math.round(x * 1000) / 10).replace('.', ',');
 
@@ -65,8 +77,14 @@ export function AvaliarPromocao({ idInicial }: { idInicial?: string }) {
   const mercado = useMercado();
   const catalogo = useCatalogoSets();
   const lojas = lojasRecebidas(dados.definicoes);
-  // Loja inicial: a da promoção aberta a partir do Painel, senão a da lista mais recente
-  const inicial = promocoesRecebidas(dados.definicoes).find((p) => p.id === idInicial)?.loja ?? lojas[0]?.loja ?? MANUAL;
+  // Loja inicial: a da promoção aberta a partir do Painel, senão a última escolhida neste dispositivo
+  // (se ainda houver lista dela), senão a da lista mais recente
+  const guardada = lojaGuardada();
+  const inicial =
+    promocoesRecebidas(dados.definicoes).find((p) => p.id === idInicial)?.loja ??
+    (guardada === MANUAL ? MANUAL : lojas.find((x) => mesmaLoja(x.loja, guardada))?.loja) ??
+    lojas[0]?.loja ??
+    MANUAL;
   const [loja, setLoja] = useState(inicial);
   const [extra, setExtra] = useState(() => (inicial ? pct(extraPadrao(inicial)) : ''));
   const [texto, setTexto] = useState('');
@@ -81,11 +99,17 @@ export function AvaliarPromocao({ idInicial }: { idInicial?: string }) {
 
   function escolher(l: string) {
     setLoja(l);
+    try {
+      localStorage.setItem(CHAVE_LOJA, l);
+    } catch {
+      // sem armazenamento (ex.: navegação privada): só não fica lembrada
+    }
     setExtra(l ? pct(extraPadrao(l)) : '');
     setVerTodos(false);
   }
 
-  const promo = loja ? lojas.find((x) => x.loja === loja)?.ultima ?? null : null;
+  const atual = loja ? lojas.find((x) => mesmaLoja(x.loja, loja)) ?? null : null;
+  const promo = atual?.ultima ?? null;
 
   // Sets reconhecidos (os que a Brickset ou o catálogo conhecem), com o preço, desconto e PVP de cada um
   const { sets, precos, descontos, pvps } = useMemo(
@@ -180,7 +204,7 @@ export function AvaliarPromocao({ idInicial }: { idInicial?: string }) {
     <>
       {/* Uma linha: loja · procurar set · desconto (pedido do Ricardo) */}
       <div className="avaliar-barra">
-        <select aria-label="Loja" value={loja} onChange={(ev) => escolher(ev.target.value)}>
+        <select aria-label="Loja" value={atual?.loja ?? MANUAL} onChange={(ev) => escolher(ev.target.value)}>
           {lojas.map((x) => (
             <option key={x.loja} value={x.loja}>
               {x.loja}

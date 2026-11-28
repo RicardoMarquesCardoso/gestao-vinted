@@ -1,12 +1,14 @@
-// Promoções recebidas automaticamente de outra app (ex.: a app do Ricardo que tira a lista de LEGO
-// em promoção no Continente).
+// Promoções recebidas automaticamente de outra app (ex.: a app do Ricardo que tira as listas de LEGO
+// em promoção no Continente e no El Corte Inglés).
 //
 // COMO CHEGAM: a outra app chama a função receber_promocao do Supabase (ver supabase/schema.sql)
 // com o código secreto definicoes.token_promocoes. Cada promoção fica em definicoes.promocoes
-// (as 50 mais recentes, a primeira é a mais nova), no formato Promocao abaixo.
+// (as 7 mais recentes de cada loja, a primeira é a mais nova), no formato Promocao abaixo.
+// A loja compara-se sem acentos nem maiúsculas (chaveLoja; no Supabase, chave_loja).
 //
-// O QUE A VINTEDUO FAZ: ao abrir, o Painel mostra as promoções novas (das últimas 7 dias, ou ainda
-// válidas) com quantos sets compensam; tocar abre o Vale a pena? → Promoção da loja já preenchido.
+// O QUE A VINTEDUO FAZ: ao abrir, o Painel mostra a lista mais recente de cada loja, se for nova
+// (dos últimos 7 dias, ou ainda válida) e não dispensada, com quantos sets compensam; tocar abre o
+// Vale a pena? → Promoção da loja já preenchido.
 // Uma promoção pode ser dispensada do Painel (fica em definicoes.promocoes_vistas).
 
 import { diasEntre } from './calc';
@@ -24,9 +26,13 @@ export const DIAS_PROMOCAO_NOVA = 7;
  * tudo: ex.: o Continente dá 10% em cartão. Aplica-se sobre o preço final de cada set e pode
  * mudar-se no ecrã quando houver uma promoção melhor (pedido do Ricardo).
  */
-export const EXTRA_POR_LOJA: Record<string, number> = { continente: 10 };
+export const EXTRA_POR_LOJA: Record<string, number> = { continente: 10, 'el corte ingles': 0 };
 
-const chaveLoja = (loja: string) => loja.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+/** Nome da loja sem acentos, maiúsculas nem espaços nas pontas ("El Corte Inglés" → "el corte ingles"). */
+export const chaveLoja = (loja: string) => loja.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+/** true se os dois nomes são a mesma loja. */
+export const mesmaLoja = (a: string | null | undefined, b: string | null | undefined) => !!a && !!b && chaveLoja(a) === chaveLoja(b);
 
 /** Desconto extra por defeito de uma loja, em fração (Continente → 0,1). */
 export const extraPadrao = (loja: string | null | undefined) => (loja ? (EXTRA_POR_LOJA[chaveLoja(loja)] ?? 0) / 100 : 0);
@@ -71,10 +77,14 @@ export const promocoesVistas = (defs: Definicao[]): string[] => {
   return Array.isArray(v) ? (v as string[]) : [];
 };
 
-/** Promoções a mostrar no Painel: ainda válidas (ou recebidas há até 7 dias) e não dispensadas. */
+/**
+ * Promoções a mostrar no Painel: a lista mais recente de cada loja (as anteriores da mesma loja já não
+ * contam, pedido do Ricardo a 28/11/2026), se ainda for válida (ou recebida há até 7 dias) e não
+ * tiver sido dispensada.
+ */
 export function promocoesNovas(defs: Definicao[], hoje: string): Promocao[] {
   const vistas = new Set(promocoesVistas(defs));
-  return promocoesRecebidas(defs).filter(
+  return lojasRecebidas(defs).map((x) => x.ultima).filter(
     (p) => !vistas.has(p.id) && (p.valida_ate ? p.valida_ate >= hoje : diasEntre(p.recebida.slice(0, 10), hoje) <= DIAS_PROMOCAO_NOVA),
   );
 }

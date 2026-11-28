@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { descontoDe, extraPadrao, lojasRecebidas, promocoesNovas, setsDaPromocao } from '../src/lib/promocoes.ts';
+import { chaveLoja, descontoDe, extraPadrao, lojasRecebidas, mesmaLoja, promocoesNovas, setsDaPromocao } from '../src/lib/promocoes.ts';
 import type { Promocao } from '../src/lib/promocoes.ts';
 
 const existe = (n: string) => ['75375', '42151', '10280'].includes(n);
@@ -43,11 +43,11 @@ test('promoções novas: válidas ou recebidas há até 7 dias, e não dispensad
     { id: 'a', recebida: '2026-10-29T09:00:00Z', loja: 'Continente' },
     { id: 'b', recebida: '2026-10-01T09:00:00Z', loja: 'Fnac' }, // antiga
     { id: 'c', recebida: '2026-10-01T09:00:00Z', loja: 'Toys R Us', valida_ate: '2026-11-05' }, // antiga mas ainda válida
-    { id: 'd', recebida: '2026-10-30T09:00:00Z', loja: 'Continente' }, // dispensada
+    { id: 'e', recebida: '2026-10-28T09:00:00Z', loja: 'El Corte Inglés' }, // dispensada
   ];
   const defs = [
     { chave: 'promocoes', valor: lista as never },
-    { chave: 'promocoes_vistas', valor: ['d'] as never },
+    { chave: 'promocoes_vistas', valor: ['e'] as never },
   ];
   assert.deepEqual(promocoesNovas(defs, '2026-10-30').map((p) => p.id), ['a', 'c']);
   assert.equal(descontoDe({ ...lista[0], desconto: 25 }), 0.25);
@@ -64,4 +64,37 @@ test('lojas: a lista mais recente de cada uma, e o extra por defeito (Continente
   assert.deepEqual(lojasRecebidas(defs).map((x) => [x.loja, x.ultima.id]), [['Continente', 'c2'], ['Fnac', 'f1']]);
   assert.equal(extraPadrao('Continente'), 0.1);
   assert.equal(extraPadrao('Fnac'), 0);
+});
+
+test('Painel: só a lista mais recente de cada loja (as anteriores da mesma loja já não aparecem)', () => {
+  const lista: Promocao[] = [
+    { id: 'e3', recebida: '2026-11-28T21:50:00Z', loja: 'El Corte Inglés' },
+    { id: 'c3', recebida: '2026-11-28T21:44:00Z', loja: 'Continente' },
+    { id: 'e2', recebida: '2026-11-27T21:50:00Z', loja: ' el corte ingles ' },
+    { id: 'c2', recebida: '2026-11-27T21:44:00Z', loja: 'Continente' },
+    { id: 'c1', recebida: '2026-11-26T21:44:00Z', loja: 'continente' },
+  ];
+  const defs = [{ chave: 'promocoes', valor: lista as never }];
+  assert.deepEqual(promocoesNovas(defs, '2026-11-28').map((p) => p.id), ['e3', 'c3']);
+  // A mais recente de uma loja dispensada: as anteriores dessa loja não voltam a aparecer
+  const vistas = [...defs, { chave: 'promocoes_vistas', valor: ['c3'] as never }];
+  assert.deepEqual(promocoesNovas(vistas, '2026-11-28').map((p) => p.id), ['e3']);
+});
+
+test('El Corte Inglés: o nome escrito de formas diferentes é a mesma loja, e não tem desconto extra', () => {
+  assert.equal(chaveLoja('El Corte Inglés'), 'el corte ingles');
+  assert.ok(mesmaLoja('El Corte Inglés', ' el corte ingles '));
+  assert.ok(mesmaLoja('EL CORTE INGLÉS', 'El Corte Ingles'));
+  assert.ok(!mesmaLoja('El Corte Inglés', 'Continente'));
+  assert.ok(!mesmaLoja('', ''));
+  assert.equal(extraPadrao('El Corte Inglés'), 0);
+  assert.equal(extraPadrao('el corte ingles'), 0);
+  assert.equal(extraPadrao('Continente'), 0.1);
+  const lista: Promocao[] = [
+    { id: 'e2', recebida: '2026-11-28T21:50:00Z', loja: 'El Corte Inglés' },
+    { id: 'c1', recebida: '2026-11-28T21:44:00Z', loja: 'Continente' },
+    { id: 'e1', recebida: '2026-11-27T21:50:00Z', loja: 'el corte ingles' },
+  ];
+  const defs = [{ chave: 'promocoes', valor: lista as never }];
+  assert.deepEqual(lojasRecebidas(defs).map((x) => [x.loja, x.ultima.id]), [['El Corte Inglés', 'e2'], ['Continente', 'c1']]);
 });

@@ -1,12 +1,13 @@
-// Função "ebay-rotacao" (Supabase Edge Function): vai pesquisando sozinha o eBay dos sets do
-// Continente, para o "Vale a pena?" já ter o eBay quando chega uma promoção (pedido do Ricardo,
+// Função "ebay-rotacao" (Supabase Edge Function): vai pesquisando sozinha o eBay dos sets das
+// lojas com promoções (Continente, El Corte Inglés…), para o "Vale a pena?" já ter o eBay quando chega uma promoção (pedido do Ricardo,
 // nov/2026).
 //
 // Quem a chama: o pg_cron do Supabase, a cada 7 minutos (job "ebay-rotacao"), com o código
 // definicoes.token_rotacao_ebay no corpo. Sem esse código, recusa.
 //
 // Em cada chamada:
-//   1. Pergunta à função SQL sets_rotacao_ebay qual o próximo set: da última lista do Continente,
+//   1. Pergunta à função SQL sets_rotacao_ebay qual o próximo set: da última lista de cada loja
+//      (até 28/11/2026 era só a do Continente; a escolha é toda feita no SQL),
 //      que não temos em stock (esses vêm na tarefa diária), não procurado há menos de 7 dias.
 //      Primeiro os com desconto. No máximo 200 por dia (a função SQL já conta).
 //   2. Pesquisa esse set nas 4 lojas do eBay, uma de cada vez, com 2 s entre pedidos.

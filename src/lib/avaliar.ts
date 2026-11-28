@@ -692,7 +692,7 @@ export const CHAVE_SETS_AVALIAR = 'sets_avaliar';
  * a pesquisar. Vêm de dois sítios (pedido do Ricardo, nov/2026), sempre no máximo 1 por set a cada
  * 7 dias:
  *   - o botão "Procurar no eBay" do detalhe do set (função ebay-set);
- *   - a rotação automática dos sets da última lista do Continente (função ebay-rotacao, chamada
+ *   - a rotação automática dos sets da última lista de cada loja (função ebay-rotacao, chamada
  *     pelo pg_cron a cada 7 minutos, 1 set de cada vez, no máximo 200 por dia; "auto": true).
  * Quem guarda é sempre a função SQL registar_pesquisa_ebay (junta sem apagar as outras).
  */
@@ -704,7 +704,7 @@ export interface PesquisaEbay {
   /** Mediana do preço PEDIDO; null quando havia menos de 3 anúncios. */
   mediana: number | null;
   anuncios: number;
-  /** true quando veio da rotação automática do Continente. */
+  /** true quando veio da rotação automática das listas das lojas. */
   auto?: boolean;
 }
 

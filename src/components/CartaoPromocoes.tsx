@@ -1,6 +1,7 @@
 // Cartão "Promoções" do Painel: as listas de promoções recebidas automaticamente de outra app
 // (lib/promocoes.ts) que ainda não foram vistas, com quantos sets compensam em cada uma.
-// Conta já com o desconto extra da loja (ex.: 10% em cartão no Continente).
+// Conta já com o desconto extra da loja (ex.: 10% em cartão no Continente; El Corte Inglés 0%).
+// Mostra só a lista mais recente de cada loja (promocoesNovas).
 // Tocar numa promoção abre o Vale a pena? → Promoção da loja nessa loja; o ✕ dispensa-a.
 // Só aparece quando há promoções novas (o catálogo e os dados de mercado só se carregam então).
 

@@ -9,8 +9,8 @@
 // preço típico e o n.º de anúncios, PVP), com ✓ na que conta. Sem notas técnicas (pedido do Ricardo).
 //
 // EBAY NO BOTÃO (pedido do Ricardo, nov/2026): "Procurar no eBay" pede o eBay deste set à
-// função ebay-set do Supabase, que guarda o resultado em definicoes.ebay_pesquisas. Os sets do
-// Continente também vão sendo procurados sozinhos (função ebay-rotacao). Só se pode
+// função ebay-set do Supabase, que guarda o resultado em definicoes.ebay_pesquisas. Os sets
+// das lojas com promoções (Continente, El Corte Inglés…) também vão sendo procurados sozinhos (função ebay-rotacao). Só se pode
 // voltar a procurar o mesmo set passados 7 dias (lib/avaliar.ts, proximaPesquisa). Abrir o
 // detalhe não pesquisa nada.
 //

@@ -119,7 +119,7 @@ Tudo passa por `guardar()` e `apagar()` em `src/state.tsx`.
 | Catálogo de sets | Mensal | `.github/workflows/catalogo.yml` → `public/catalogo-sets.json` |
 | Mercado (Brickset, eBay, Pokémon) | Diário | `.github/workflows/mercado.yml` + `scripts/mercado.py` → `public/mercado-sets.json` |
 | Procurar no eBay (botão) | A pedido | Edge Function `ebay-set` (confirma `e_membro` com o token de quem pede) |
-| Rotação do Continente no eBay | A cada 7 min | pg_cron → Edge Function `ebay-rotacao` |
+| Rotação das lojas no eBay (Continente, El Corte Inglés…) | A cada 7 min | pg_cron → Edge Function `ebay-rotacao` |
 | Rotação Wallapop | A cada 10 min | pg_cron → Edge Function `wallapop-rotacao` (código só no ramo `wallapop`) |
 | Promoções de outra app | A pedido | RPC `receber_promocao` com `token_promocoes` |
 | Piloto Wallapop (anúncios) | A pedido | No browser: `postMessage` entre a app e o botão da barra de favoritos (`lib/wallapop.ts`); não passa pelo servidor |

@@ -75,7 +75,7 @@ export function Painel() {
 
       <CartaoTarefas />
 
-      {/* Promoções recebidas automaticamente (ex.: Continente), com quantos sets compensam */}
+      {/* Promoções recebidas automaticamente (a última de cada loja: Continente, El Corte Inglés…), com quantos sets compensam */}
       <CartaoPromocoes />
 
       <div className="kpis">
