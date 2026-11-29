@@ -897,6 +897,8 @@ input[type='date']::-webkit-date-and-time-value { text-align: left; }
 .avaliar-linha-promo .avaliar-bolinha { margin-top: 6px; }
 .avaliar-topo { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
 .avaliar-topo .truncar { flex: 1; min-width: 0; }
+/* Nome do set com link para a página da loja (quando a lista traz url) */
+.avaliar-link-loja { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 .avaliar-numeros { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 6px 0 4px; font-size: 1.05rem; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .avaliar-numeros em { white-space: nowrap; font-style: normal; font-weight: 400; font-size: 0.8em; color: var(--texto-2); }
 .avaliar-numeros > span { white-space: normal; min-width: 0; }

@@ -494,7 +494,7 @@ function CartaoReceberPromocoes() {
   "loja": "Continente",
   "valida_ate": "2026-11-10",
   "itens": [
-    { "set": "75375", "pvp": 84.99, "preco": 63.74, "desconto": 25 },
+    { "set": "75375", "pvp": 84.99, "preco": 63.74, "desconto": 25, "url": "https://…/pagina-do-produto" },
     { "set": "42151", "pvp": 49.99, "desconto": 30 },
     { "set": "10280", "preco": 35.99 },
     { "set": "76303", "desconto": 20 }
@@ -503,7 +503,7 @@ function CartaoReceberPromocoes() {
       <p className="mudo pequeno">
         Em cada item: <code>set</code> (obrigatório); <code>pvp</code> = preço original na loja (€); <code>preco</code> = preço final, já com desconto (€); <code>desconto</code> = desconto
         em % (ex.: 30). Basta um de <code>preco</code> ou <code>desconto</code>. Sem <code>pvp</code>, usa-se o PVP da Brickset. Se vierem os dois, conta o <code>preco</code>.{' '}
-        <code>valida_ate</code> é opcional. Em vez de <code>itens</code> pode enviar-se <code>texto</code> (a lista como se cola na app). Cada loja num pedido, com o nome sempre igual
+        <code>valida_ate</code> e <code>url</code> (página do produto na loja; o nome do set fica um link) são opcionais. Em vez de <code>itens</code> pode enviar-se <code>texto</code> (a lista como se cola na app). Cada loja num pedido, com o nome sempre igual
         (ex.: <code>"El Corte Inglés"</code>); guardam-se as 7 listas mais recentes de cada loja. Guardar o código só na outra app; nunca o publicar.
       </p>
     </Cartao>

@@ -58,8 +58,16 @@ export interface Promocao {
    *   pvp      preço original na loja, em € (opcional; senão usa-se o PVP da Brickset)
    *   preco    preço final, já com desconto, em € (opcional)
    *   desconto desconto em %, ex.: 30 (opcional; usado se não houver preço final)
+   *   url      endereço da página do produto na loja (opcional; o nome do set na lista passa a ser
+   *            um link para lá, pedido do Ricardo a 29/11/2026)
    */
-  itens?: { set?: string | number; pvp?: number | string | null; preco?: number | string | null; desconto?: number | string | null }[];
+  itens?: {
+    set?: string | number;
+    pvp?: number | string | null;
+    preco?: number | string | null;
+    desconto?: number | string | null;
+    url?: string | null;
+  }[];
   valida_ate?: string;
 }
 
@@ -99,14 +107,37 @@ const numero = (v: unknown): number | null => {
 };
 
 /**
- * Sets, preços finais, descontos e PVP da loja de uma promoção: os da lista arrumada (itens) e os encontrados
+ * O endereço da página do produto na loja, se for um link web válido (http/https, até 1000 carateres).
+ * Qualquer outra coisa (texto, "javascript:…", endereços estranhos) é ignorada: a lista vem de outra app.
+ */
+export function urlLoja(v: unknown): string | null {
+  if (typeof v !== 'string') return null;
+  const t = v.trim();
+  if (!t || t.length > 1000) return null;
+  try {
+    const u = new URL(t);
+    return u.protocol === 'https:' || u.protocol === 'http:' ? u.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Sets, preços finais, descontos, PVP da loja e link da loja de uma promoção: os da lista arrumada (itens) e os encontrados
  * no texto. Os itens têm prioridade (são exatos); o texto completa o que faltar.
  * Os descontos vêm em fração (30% → 0,3).
  */
 export function setsDaPromocao(
   p: Promocao,
   existe: (n: string) => boolean,
-): { sets: string[]; precos: Record<string, number | null>; descontos: Record<string, number | null>; pvps: Record<string, number | null> } {
+): {
+  sets: string[];
+  precos: Record<string, number | null>;
+  descontos: Record<string, number | null>;
+  pvps: Record<string, number | null>;
+  urls: Record<string, string | null>;
+} {
+  const urls: Record<string, string | null> = {};
   const precos: Record<string, number | null> = {};
   const descontos: Record<string, number | null> = {};
   const pvps: Record<string, number | null> = {};
@@ -117,6 +148,7 @@ export function setsDaPromocao(
     sets.push(n);
     precos[n] = numero(i.preco);
     pvps[n] = numero(i.pvp);
+    urls[n] = urlLoja(i.url);
     const d = numero(i.desconto);
     descontos[n] = d !== null && d <= 90 ? d / 100 : null;
   }
@@ -126,9 +158,10 @@ export function setsDaPromocao(
       precos[i.set] = null;
       descontos[i.set] = null;
       pvps[i.set] = null;
+      urls[i.set] = null;
     }
     if (precos[i.set] === null) precos[i.set] = i.preco;
     if (descontos[i.set] === null) descontos[i.set] = i.desconto;
   }
-  return { sets, precos, descontos, pvps };
+  return { sets, precos, descontos, pvps, urls };
 }

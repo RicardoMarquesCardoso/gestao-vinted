@@ -517,7 +517,7 @@ Uma app externa (ex.: a do Ricardo que tira as listas de LEGO em promoção no C
     "loja": "Continente",
     "valida_ate": "2026-11-10",
     "itens": [
-      { "set": "75375", "pvp": 84.99, "preco": 63.74, "desconto": 25 },
+      { "set": "75375", "pvp": 84.99, "preco": 63.74, "desconto": 25, "url": "https://…/lego-75375" },
       { "set": "42151", "pvp": 49.99, "desconto": 30 },
       { "set": "10280", "preco": 35.99 },
       { "set": "76303", "desconto": 20 }
@@ -531,6 +531,7 @@ Uma app externa (ex.: a do Ricardo que tira as listas de LEGO em promoção no C
   | `pvp` | preço original na loja, em € | não (senão usa-se o PVP da Brickset) |
   | `preco` | preço final, já com desconto, em € | um destes dois |
   | `desconto` | desconto em %, ex.: `30` | um destes dois |
+  | `url` | página do produto na loja (`https://…`); na lista do Vale a pena? o nome do set fica um link para lá (desde 29/11/2026; `urlLoja` ignora o que não for http/https) | não |
 
   Preço usado: `preco`; senão `pvp` × (1 − `desconto` ÷ 100). São obrigatórios `token`, `loja` e `itens` (ou, em alternativa, `texto`: a lista como se cola na app, onde cada set pode ter o preço `63,74 €` ou o desconto `-30%` na linha ou por baixo). `valida_ate` é opcional. Para compatibilidade, aceita-se ainda `desconto` no topo, aplicado aos itens sem preço nem desconto. Resposta: `{"ok": true, "id": "…"}`.
 - **O código secreto** está em `definicoes.token_promocoes`, e vê-se e copia-se em **Definições → Receber promoções de outra app**, onde também estão estas instruções. Só deixa entregar promoções: não dá acesso a mais nada. Nunca vai para o código nem para o chat.

@@ -2,7 +2,7 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { chaveLoja, descontoDe, extraPadrao, lojasRecebidas, mesmaLoja, promocoesNovas, setsDaPromocao } from '../src/lib/promocoes.ts';
+import { chaveLoja, urlLoja, descontoDe, extraPadrao, lojasRecebidas, mesmaLoja, promocoesNovas, setsDaPromocao } from '../src/lib/promocoes.ts';
 import type { Promocao } from '../src/lib/promocoes.ts';
 
 const existe = (n: string) => ['75375', '42151', '10280'].includes(n);
@@ -18,6 +18,7 @@ test('sets, preços e descontos: itens arrumados primeiro, texto completa', () =
     precos: { '75375': 63.74, '42151': 37.49, '10280': null },
     descontos: { '75375': null, '42151': 0.3, '10280': 0.4 },
     pvps: { '75375': null, '42151': null, '10280': null },
+    urls: { '75375': null, '42151': null, '10280': null },
   });
 });
 
@@ -35,6 +36,7 @@ test('itens completos: set, pvp, preço final e desconto em %', () => {
     precos: { '75375': 63.74, '42151': null, '10280': 35.99 },
     descontos: { '75375': 0.25, '42151': 0.3, '10280': null },
     pvps: { '75375': 84.99, '42151': 49.99, '10280': null },
+    urls: { '75375': null, '42151': null, '10280': null },
   });
 });
 
@@ -97,4 +99,27 @@ test('El Corte Inglés: o nome escrito de formas diferentes é a mesma loja, e n
   ];
   const defs = [{ chave: 'promocoes', valor: lista as never }];
   assert.deepEqual(lojasRecebidas(defs).map((x) => [x.loja, x.ultima.id]), [['El Corte Inglés', 'e2'], ['Continente', 'c1']]);
+});
+
+test('link da loja: só endereços web válidos; o nome do set fica um link (29/11/2026)', () => {
+  assert.equal(urlLoja('https://www.elcorteingles.pt/brinquedos/lego-75375'), 'https://www.elcorteingles.pt/brinquedos/lego-75375');
+  assert.equal(urlLoja('  http://loja.pt/x  '), 'http://loja.pt/x');
+  assert.equal(urlLoja('javascript:alert(1)'), null);
+  assert.equal(urlLoja('data:text/html,ola'), null);
+  assert.equal(urlLoja('www.loja.pt/sem-protocolo'), null);
+  assert.equal(urlLoja(''), null);
+  assert.equal(urlLoja(123), null);
+  assert.equal(urlLoja('https://loja.pt/' + 'a'.repeat(1000)), null);
+  const p: Promocao = {
+    id: 'x',
+    recebida: '2026-11-29T21:00:00Z',
+    loja: 'El Corte Inglés',
+    itens: [
+      { set: '75375', preco: 59.49, url: 'https://loja.pt/75375' },
+      { set: '42115', desconto: 30, url: 'javascript:void(0)' },
+      { set: '10270', desconto: 20 },
+    ],
+  };
+  const r = setsDaPromocao(p, () => true);
+  assert.deepEqual(r.urls, { '75375': 'https://loja.pt/75375', '42115': null, '10270': null });
 });

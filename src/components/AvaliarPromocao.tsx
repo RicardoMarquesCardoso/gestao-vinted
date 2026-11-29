@@ -112,7 +112,7 @@ export function AvaliarPromocao({ idInicial }: { idInicial?: string }) {
   const promo = atual?.ultima ?? null;
 
   // Sets reconhecidos (os que a Brickset ou o catálogo conhecem), com o preço, desconto e PVP de cada um
-  const { sets, precos, descontos, pvps } = useMemo(
+  const { sets, precos, descontos, pvps, urls } = useMemo(
     () => setsDaPromocao(promo ?? { id: '', recebida: '', loja: '', texto }, (n) => !!mercado?.brickset[n] || !!catalogo(n)),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [texto, promo, mercado, catalogo.carregado],
@@ -168,7 +168,7 @@ export function AvaliarPromocao({ idInicial }: { idInicial?: string }) {
       },
     });
   const linha = (l: LinhaPromo) => (
-    <LinhaSet key={l.set} l={l} nome={catalogo(l.set)?.nome} sinais={sinais(l)} abrir={() => abrirSet(l)} />
+    <LinhaSet key={l.set} l={l} nome={catalogo(l.set)?.nome} url={urls[l.set] ?? null} sinais={sinais(l)} abrir={() => abrirSet(l)} />
   );
 
   function exportar() {
@@ -310,7 +310,12 @@ function precisaDe(l: LinhaPromo) {
  *   qual compensa comprar 1 (escalão "bom"; "PVP" se compensa sem desconto).
  * Numa linha pequena e discreta: o lucro. Se houver, os sinais ⚡. O escalão vê-se pela cor da bolinha.
  */
-function LinhaSet({ l, nome, sinais, abrir }: { l: LinhaPromo; nome?: string; sinais: string[]; abrir(): void }) {
+/**
+ * Uma linha da lista da loja. Tocar na linha abre o detalhe do set; se a loja mandou o link do produto
+ * (url), o nome (ou o n.º, se não houver nome) é um link que abre a página da loja noutro separador,
+ * sem abrir o detalhe (pedido do Ricardo, 29/11/2026).
+ */
+function LinhaSet({ l, nome, url, sinais, abrir }: { l: LinhaPromo; nome?: string; url: string | null; sinais: string[]; abrir(): void }) {
   const classe = l.comprar > 0 && l.escalao ? `avaliar-${l.escalao}` : 'avaliar-nao';
   // Desconto total sobre o PVP (já com o extra do cartão, se houver)
   // Desconto DA LOJA sobre o PVP (o do folheto, sem o extra do cartão): a mesma base do desconto
@@ -331,7 +336,21 @@ function LinhaSet({ l, nome, sinais, abrir }: { l: LinhaPromo; nome?: string; si
       <span className="linha-principal">
         <span className="avaliar-topo">
           <span className="truncar">
-            <strong>{l.set}</strong> {nome ?? ''}
+            <strong>{l.set}</strong>{' '}
+            {url ? (
+              <a
+                className="avaliar-link-loja"
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                onKeyDown={(e) => e.stopPropagation()}
+              >
+                {nome || 'Ver na loja'}
+              </a>
+            ) : (
+              nome ?? ''
+            )}
           </span>
           <span className="avaliar-comprar">{l.comprar > 0 ? `Comprar ${l.comprar}` : 'Não comprar'}</span>
         </span>
