@@ -15,7 +15,7 @@ import { chaveComparacao, custoUnitario, somarDias } from '../lib/calc';
 import { CHAVE_ADIADAS, CHAVE_PLANOS, CHAVE_POKEMON_IDS, CHAVE_PVPS, chavePlano, pvpDoProduto, mesAno, planosManuais, resumoAnuncio, sinais, sugerirPlano, tarefas, tarefasAdiadas } from '../lib/plano';
 import type { Contexto, Plano, PlanoManual, Sinal, Tarefa } from '../lib/plano';
 import type { Produto } from '../lib/types';
-import { abertosDoProduto, fecharAnuncio, nomePlataforma } from '../lib/anuncios';
+import { abertosDoProduto, fecharAnuncio, ondeAnunciado } from '../lib/anuncios';
 import { useDados } from '../state';
 import { useAbrir } from './acoes';
 import { useCatalogoSets } from './catalogo';
@@ -70,10 +70,8 @@ export function LinhaPlano({ p }: { p: Produto }) {
   const abrir = useAbrir();
   const pl = sugerirPlano(p, ctx);
   const a = resumoAnuncio(p, ctx);
-  // Onde está anunciado (anúncios por plataforma, nov/2026): "RM1 · RM1 (Wallapop)"
-  const onde = abertosDoProduto(ctx.dados.anuncios, p.id)
-    .map((x) => ctx.dados.contas?.find((c) => c.id === x.conta_id)?.nome ?? nomePlataforma(x.plataforma))
-    .join(' · ');
+  // Onde está anunciado (anúncios por plataforma, nov/2026): uma linha por plataforma
+  const onde = ondeAnunciado(abertosDoProduto(ctx.dados.anuncios, p.id), ctx.dados.contas, ctx.hoje);
   const mudar = <button className="link" onClick={() => abrir({ tipo: 'plano', ids: [p.id] })}>Mudar plano</button>;
   // "?" no canto: mostra como foi calculado o plano e o preço (no telemóvel não há tooltip)
   const [verPorque, setVerPorque] = useState(false);
@@ -82,9 +80,22 @@ export function LinhaPlano({ p }: { p: Produto }) {
       <div className="linha-plano linha-anuncio">
         <div>
           <strong>Anunciado a {fmtEuro(a.preco)}</strong>
-          {(onde || a.conta) && <span> na {onde || a.conta}</span>}
-          <span className="mudo"> · há {plural(a.dias, 'dia', 'dias')}</span>
+          {onde.length > 1 && <span className="mudo"> · em {onde.length} sítios</span>}
+          {!onde.length && a.conta && <span> na {a.conta}</span>}
+          {!onde.length && <span className="mudo"> · há {plural(a.dias, 'dia', 'dias')}</span>}
         </div>
+        {onde.length > 0 && (
+          <ul className="onde-anunciado">
+            {onde.map((o) => (
+              <li key={o.id}>
+                <strong>{o.plataforma}</strong>
+                {o.conta && <span> · {o.conta}</span>}
+                {o.preco !== null && o.preco !== a.preco && <span> · {fmtEuro(o.preco)}</span>}
+                <span className="mudo"> · há {plural(o.dias, 'dia', 'dias')}</span>
+              </li>
+            ))}
+          </ul>
+        )}
         <div>
           Lucro <Lucro v={a.lucro} />
           {a.margem !== null && <span className="mudo"> ({Math.round(a.margem * 100)}%)</span>}

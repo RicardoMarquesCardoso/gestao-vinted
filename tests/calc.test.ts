@@ -232,7 +232,7 @@ test('texto do anúncio: descrição própria de uma conta', () => {
   assert.match(textoAnuncio({ ...p, condicao: 'Usado' }, m, 'rm1').descricao, /^Used/); // usado vazio: o geral
 });
 
-import { anunciosDosPeriodos, diasAnunciado, ligarAnuncios, planearGravacao, plataformaDaConta, retirarDe } from '../src/lib/anuncios.ts';
+import { anunciosDosPeriodos, diasAnunciado, ligarAnuncios, ondeAnunciado, planearGravacao, plataformaDaConta, retirarDe } from '../src/lib/anuncios.ts';
 import type { Anuncio } from '../src/lib/types.ts';
 import { depoisDaVenda } from '../src/lib/vendasAnuncios.ts';
 
@@ -758,4 +758,21 @@ test('infoMercado: peso e medidas da caixa vêm da Brickset quando existem', () 
   const sem = infoMercado(m, '60400', '2026-11-08')!;
   assert.equal(sem.pesoG, null);
   assert.equal(sem.medidasCm, null);
+});
+
+test('ondeAnunciado: uma linha por plataforma, Vinted primeiro, conta sem "(Wallapop)"', () => {
+  const contas = [
+    { id: 'c1', nome: 'RM1' },
+    { id: 'c2', nome: 'RM1 (Wallapop)' },
+  ] as Conta[];
+  const base = { produto_id: 'p1', precos: [], fim: null, motivo: null, aproximado: false, id_externo: null };
+  const linhas = ondeAnunciado(
+    [
+      { ...base, id: 'a2', conta_id: 'c2', plataforma: 'wallapop', preco: 51, inicio: '2026-11-30T10:00:00Z' },
+      { ...base, id: 'a1', conta_id: 'c1', plataforma: 'vinted', preco: 51, inicio: '2026-11-18T10:00:00Z' },
+    ],
+    contas,
+    '2026-11-30',
+  );
+  assert.deepEqual(linhas.map((l) => [l.plataforma, l.conta, l.dias]), [['Vinted', 'RM1', 12], ['Wallapop', 'RM1', 0]]);
 });

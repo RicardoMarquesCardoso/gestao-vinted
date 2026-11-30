@@ -79,6 +79,35 @@ export function anuncioPrincipal(abertos: Anuncio[]): Anuncio | null {
   return abertos.find((a) => a.plataforma === 'vinted') ?? [...abertos].sort((a, b) => b.inicio.localeCompare(a.inicio))[0];
 }
 
+/** Uma linha de "onde está anunciado": plataforma, conta (sem o "(Wallapop)" do nome), preço e há quantos dias. */
+export interface LinhaOnde {
+  id: string;
+  plataforma: string;
+  conta: string | null;
+  preco: number | null;
+  dias: number;
+}
+
+/**
+ * Todos os sítios onde um produto está anunciado (pedido do Ricardo, 30/11/2026: ver de relance
+ * em que plataformas está), por ordem Vinted → Wallapop → eBay; na mesma plataforma, o mais antigo primeiro.
+ */
+export function ondeAnunciado(abertos: Anuncio[], contas: Conta[] | undefined, hoje: string): LinhaOnde[] {
+  const ordem = (p: Plataforma) => PLATAFORMAS.findIndex((x) => x.valor === p);
+  return [...abertos]
+    .sort((a, b) => ordem(a.plataforma) - ordem(b.plataforma) || a.inicio.localeCompare(b.inicio))
+    .map((a) => {
+      const nome = a.conta_id ? contas?.find((c) => c.id === a.conta_id)?.nome ?? null : null;
+      return {
+        id: a.id,
+        plataforma: nomePlataforma(a.plataforma),
+        conta: nome ? nome.replace(/\s*\((wallapop|ebay|vinted)\)\s*$/i, '').trim() || nome : null,
+        preco: a.preco,
+        dias: Math.max(diasEntre(a.inicio.slice(0, 10), hoje), 0),
+      };
+    });
+}
+
 /** Os anúncios de um produto no formato antigo (períodos), para quem os lê (tempo anunciado, análises). */
 export function periodosDe(lista: Anuncio[]): PeriodoAnuncio[] {
   return lista.map((a) => ({

@@ -44,9 +44,11 @@ test('tarefa "Anunciar na Wallapop": abre o anúncio da Wallapop e mantém o da 
     assert.deepEqual(abertos, ['vinted', 'wallapop'], 'os dois abertos');
     // O resumo do produto continua com a Vinted (principal)
     assert.equal(app.db.produtos.find((p) => p.id === 'pt').conta_id, 'cv');
-    // O detalhe mostra as duas contas
+    // O detalhe mostra os dois sítios, um por linha (Vinted primeiro)
     await abrirProduto(page, 'Torre Teste');
-    assert.match(await page.locator('.linha-anuncio').first().textContent(), /Vinted Teste · Teste \(Wallapop\)/);
+    const linhas = await page.locator('.linha-anuncio .onde-anunciado li').allTextContents();
+    assert.match(linhas[0] ?? '', /^Vinted · Vinted Teste · há \d+ dias?$/);
+    assert.match(linhas[1] ?? '', /^Wallapop · Teste · há 0 dias$/);
     assert.deepEqual(app.errosJs, []);
     verificarSemFugas(assert, app);
   } finally {
