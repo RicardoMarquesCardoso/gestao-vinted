@@ -30,7 +30,8 @@ import { Campo, Dinheiro, Janela, SelecionarConta } from './ui';
 import { PartilharFotos, eIos, ficheirosDoProduto } from './fotos';
 import { infoMercado, useMercado } from '../lib/investimento';
 import { URL_PUBLICAR_WALLAPOP, dadosWallapop } from '../lib/wallapop';
-import { chavePlano, produtoComFotos, sugerirPlano, temFotosUsaveis } from '../lib/plano';
+import { produtoComFotos, sugerirPlano, temFotosUsaveis } from '../lib/plano';
+import { chavePlano } from '../lib/calc';
 import { useContextoPlano } from './planos';
 
 const CHAVE_CONTA = 'gv.ultimaConta';

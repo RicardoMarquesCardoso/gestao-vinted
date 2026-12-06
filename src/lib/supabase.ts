@@ -221,16 +221,6 @@ export async function inserir<T>(tabela: string, linhas: T | T[]): Promise<void>
   if (!res.ok) throw await erroBaseDados(res);
 }
 
-/** Alterar alguns campos de uma linha. */
-export async function atualizar(tabela: string, chave: string, valor: string, alteracoes: object): Promise<void> {
-  const res = await fetch(`${SUPABASE_URL}/rest/v1/${tabela}?${chave}=eq.${encodeURIComponent(valor)}`, {
-    method: 'PATCH',
-    headers: await cabecalhos({ 'Content-Type': 'application/json', Prefer: 'return=minimal' }),
-    body: JSON.stringify(alteracoes),
-  });
-  if (!res.ok) throw await erroBaseDados(res);
-}
-
 /**
  * "Upsert" = insert ou update: se a linha (pelo id) já existe, atualiza; senão cria.
  * É o que a app usa para guardar quase tudo.

@@ -9,15 +9,15 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import { chaveComparacao, custoUnitario, emInventario, unidadesDisponiveis } from '../lib/calc';
+import { semAcentos } from '../lib/categorias';
 import { fmtEuro } from '../lib/format';
 import { useDados } from '../state';
 import type { SugestaoProduto } from './ui';
 import { urlReferencia } from './ui';
 
+// Para comparar nomes de sets: sem acentos, minúsculas e só letras/números separados por espaços
 const normalizar = (s: string) =>
-  s
-    .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+  semAcentos(s)
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, ' ')
     .trim();

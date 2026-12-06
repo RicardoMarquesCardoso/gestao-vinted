@@ -13,8 +13,7 @@
 // do anúncio), se apagam as fotografias e fica só a miniatura da primeira, para o produto continuar
 // a ter imagem nas listas. O produto passa a ter fotos = ["…/uuid.min.jpg"].
 
-import { produtoNovo } from './anuncio';
-import { chaveComparacao, diasEntre, emInventario, unidadesDisponiveis, vendaValida } from './calc';
+import { chavePlano, diasEntre, emInventario, unidadesDisponiveis, vendaValida } from './calc';
 import type { Produto, Venda } from './types';
 
 /** Tamanho e qualidade das versões guardadas. */
@@ -42,9 +41,6 @@ export interface LimpezaFotos {
   apagar: string[];
 }
 
-/** Grupo de iguais para as fotografias: mesmo set (ou nome) e mesma condição (novo/usado). */
-const grupoFotos = (p: Produto) => `${chaveComparacao(p)}|${produtoNovo(p) ? 'novo' : 'usado'}`;
-
 /**
  * Produtos cujas fotografias já se podem limpar: vendidos, sem unidades por vender, sem devolução em
  * curso, SEM NENHUMA UNIDADE IGUAL (mesmo set e condição) AINDA EM STOCK, com a última venda do
@@ -55,7 +51,7 @@ export function fotosALimpar(produtos: Produto[], vendas: Venda[], hoje: string,
   // Por grupo de iguais: tem stock? e a data da última venda válida
   const grupos = new Map<string, { stock: boolean; ultima: string | null; ids: Set<string> }>();
   for (const p of produtos) {
-    const k = grupoFotos(p);
+    const k = chavePlano(p);
     const g = grupos.get(k) ?? { stock: false, ultima: null, ids: new Set<string>() };
     g.ids.add(p.id);
     if (emInventario(p) && unidadesDisponiveis(p, vendas) > 0) g.stock = true;

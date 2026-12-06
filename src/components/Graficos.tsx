@@ -2,65 +2,7 @@
 // Tocar numa barra mostra o valor exato.
 
 import { useState } from 'react';
-import { fmtEuro, fmtMes } from '../lib/format';
-
-/** Gráfico de barras verticais (uma série), com valores negativos abaixo da linha de base. */
-export function BarrasMensais(props: {
-  dados: { mes: string; valor: number }[];
-  nome: string;
-  /** Texto de cada barra (por defeito "out 26"); ex.: semanas "26/10". */
-  rotulo?: (k: string) => string;
-  /** Como mostrar o valor (por defeito em euros); ex.: "8 vendas". */
-  formatar?: (v: number, k: string) => string;
-}) {
-  const rotulo = props.rotulo ?? fmtMes;
-  const formatar = props.formatar ?? ((v: number) => fmtEuro(v));
-  const [ativo, setAtivo] = useState<number | null>(null);
-  if (!props.dados.length) return <p className="mudo">Sem dados no período.</p>;
-  const max = Math.max(...props.dados.map((d) => d.valor), 0);
-  const min = Math.min(...props.dados.map((d) => d.valor), 0);
-  const amplitude = max - min || 1;
-  const zero = (max / amplitude) * 100; // posição da linha de base, em % a partir do topo
-  const destaque = ativo ?? props.dados.length - 1;
-  const d = props.dados[destaque];
-
-  return (
-    <figure className="grafico" aria-label={props.nome}>
-      <div className="grafico-leitura">
-        <span className="mudo">{rotulo(d.mes)}</span>
-        <strong className={d.valor < 0 ? 'negativo' : ''}>{formatar(d.valor, d.mes)}</strong>
-      </div>
-      <div className="grafico-area" onMouseLeave={() => setAtivo(null)}>
-        <div className="grafico-zero" style={{ top: `${zero}%` }} />
-        {props.dados.map((x, i) => {
-          const altura = (Math.abs(x.valor) / amplitude) * 100;
-          return (
-            <button
-              key={x.mes}
-              className={`grafico-coluna ${i === destaque ? 'ativa' : ''}`}
-              onMouseEnter={() => setAtivo(i)}
-              onFocus={() => setAtivo(i)}
-              onClick={() => setAtivo(i)}
-              aria-label={`${rotulo(x.mes)}: ${formatar(x.valor, x.mes)}`}
-            >
-              <span
-                className={`grafico-barra ${x.valor < 0 ? 'neg' : ''}`}
-                style={x.valor >= 0 ? { bottom: `${100 - zero}%`, height: `${altura}%` } : { top: `${zero}%`, height: `${altura}%` }}
-              />
-            </button>
-          );
-        })}
-      </div>
-      <div className="grafico-eixo">
-        {props.dados.map((x, i) => (
-          <span key={x.mes} className={i === destaque ? 'ativa' : ''}>
-            {props.dados.length > 8 && i % Math.ceil(props.dados.length / 8) && i !== destaque ? '' : rotulo(x.mes)}
-          </span>
-        ))}
-      </div>
-    </figure>
-  );
-}
+import { fmtEuro } from '../lib/format';
 
 /**
  * Vendas por semana (pedido do Ricardo): em cada semana, duas barras lado a lado na mesma escala

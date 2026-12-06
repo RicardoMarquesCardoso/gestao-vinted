@@ -35,8 +35,9 @@
 // Tudo isto são funções puras (sem ecrã), testadas em tests/avaliar.test.ts.
 
 import { produtoNovo } from './anuncio';
-import { custoUnitario, diasEntre, emInventario, unidadesDisponiveis, vendaValida } from './calc';
-import { descontoEbayEfetivo, infoMercado } from './investimento';
+import { semAcentos } from './categorias';
+import { custoUnitario, diasEntre, emInventario, mediana, unidadesDisponiveis, vendaValida } from './calc';
+import { descontoEbayEfetivo, infoMercado, numeroBase } from './investimento';
 import type { InfoMercado, Mercado } from './investimento';
 import { fmtData, fmtMesAno } from './format';
 import { ultimoResultado } from './memo';
@@ -108,14 +109,8 @@ export interface Avaliacao {
   mercado: InfoMercado | null;
 }
 
-const mediana = (xs: number[]) => {
-  const s = [...xs].sort((a, b) => a - b);
-  const n = s.length;
-  return n ? (n % 2 ? s[(n - 1) / 2] : (s[n / 2 - 1] + s[n / 2]) / 2) : null;
-};
-const numeroBase = (s: string) => s.trim().replace(/-\d+$/, '');
-const normalizar = (s: string | null | undefined) =>
-  (s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]/g, '');
+// Temas comparam-se sem acentos, maiúsculas, espaços nem pontuação ("Harry Potter™" = "harrypotter")
+const normalizar = (s: string | null | undefined) => semAcentos(s ?? '').toLowerCase().replace(/[^a-z0-9]/g, '');
 const dataConhecida = (notas: string | null) => !notas?.includes('data de venda desconhecida');
 const ehLego = (p: Pick<Produto, 'marca'>) => !p.marca || /lego/i.test(p.marca);
 
@@ -678,11 +673,9 @@ export function urlEbayVendidos(set: string, novo = true): string {
   return `https://www.ebay.com/sch/i.html?_nkw=${q}&_sacat=0&LH_Sold=1&LH_Complete=1&LH_PrefLoc=5${novo ? '&LH_ItemCondition=1000' : ''}&rt=nc`;
 }
 
-/**
- * Sets que acompanhávamos sem os ter: definicoes.sets_avaliar. O botão "Acompanhar" foi trocado
- * pelo "Procurar no eBay" (nov/2026); a lista que já existia continua a entrar na tarefa diária.
- */
-export const CHAVE_SETS_AVALIAR = 'sets_avaliar';
+// definicoes.sets_avaliar (do antigo botão "Acompanhar", trocado pelo "Procurar no eBay" em nov/2026):
+// a app já não a lê nem escreve; a lista que lá está continua a entrar na tarefa diária pela função
+// SQL sets_mercado.
 
 // ---------- Pesquisas do eBay feitas no botão ----------
 

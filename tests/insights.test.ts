@@ -2,7 +2,8 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { desempenhoTemas, destaques, mediana, periodoAnterior } from '../src/lib/insights.ts';
+import { desempenhoTemas, destaques } from '../src/lib/insights.ts';
+import { mediana } from '../src/lib/calc.ts';
 import type { Produto, Venda } from '../src/lib/types.ts';
 
 const produto = (x: Partial<Produto>): Produto => ({
@@ -17,11 +18,10 @@ const venda = (x: Partial<Venda>): Venda => ({
   estado: 'concluida', notas: null, ...x,
 });
 
-test('período anterior: curto = logo antes; longo = mesmas datas do ano passado; sempre = nenhum', () => {
-  assert.deepEqual(periodoAnterior({ inicio: '2026-10-01', fim: '2026-10-31' }, '2026-11-01'), { inicio: '2026-08-31', fim: '2026-09-30' });
-  assert.deepEqual(periodoAnterior({ inicio: '2026-01-01', fim: '2026-11-01' }, '2026-11-01'), { inicio: '2025-01-01', fim: '2025-11-01' });
-  assert.equal(periodoAnterior({ inicio: null, fim: null }, '2026-11-01'), null);
+test('mediana', () => {
   assert.equal(mediana([3, 1, 2]), 2);
+  assert.equal(mediana([4, 1, 3, 2]), 2.5);
+  assert.equal(mediana([]), null);
 });
 
 test('desempenho por tema e destaques do melhor/pior tema e da negociação', () => {

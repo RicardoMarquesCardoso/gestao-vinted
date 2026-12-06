@@ -39,9 +39,6 @@ export const TEXTO_WALLAPOP = {
   usado: 'Usado, completo e em ótimo estado.\nEnviado bem protegido em caixa.\nMais {marca} no meu perfil.',
 };
 
-/** Uma conta da app é da Wallapop se o nome tiver "(Wallapop)" (convenção "TITULAR (Plataforma)"). */
-export const eContaWallapop = (nome: string | null | undefined) => /\(\s*wallapop\s*\)/i.test(nome ?? '');
-
 /** Corta um texto ao limite, de preferência num espaço (sem deixar palavras a meio). */
 export function cortar(texto: string, max: number): string {
   const t = texto.trim();

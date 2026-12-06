@@ -17,7 +17,7 @@ import type { Destaque } from '../lib/insights';
 import { Cartao } from '../components/ui';
 import { PREDEFINICOES, chaveComparacao, correspondeFiltro, diasEntre, estatisticas, idadeStock, intervaloDe, lotes } from '../lib/calc';
 import type { Intervalo, Predefinicao } from '../lib/calc';
-import { fmtEuro, fmtMes, fmtNum, hoje, plural } from '../lib/format';
+import { fmtEuro, fmtMes, fmtNum, fmtPct, hoje, plural } from '../lib/format';
 import { investimento, useMercado } from '../lib/investimento';
 import type { LinhaInvestimento } from '../lib/investimento';
 import { useDados } from '../state';
@@ -79,7 +79,7 @@ export function Analises() {
   const listaLotes = useMemo(() => lotes(dados), [dados]);
   const idade = useMemo(() => idadeStock(dados, h), [dados, h]);
   const subcats = verSub ? pSub.e.porSubcategoria : pSub.e.porSubcategoria.slice(0, 8);
-  const pct = (x: number | null) => (x === null ? '—' : `${Math.round(x * 100)}%`);
+  const pct = (x: number | null) => (x === null ? '—' : fmtPct(x));
 
   return (
     <div className="pagina">
@@ -527,7 +527,6 @@ function EstadoSet({ l }: { l: LinhaInvestimento }) {
   );
 }
 
-/** Número do topo com a variação face ao período anterior (▲ verde / ▼ vermelho). pontos: variação em pontos percentuais. */
 /** Um cartão de destaque: título curto, número grande e uma linha de pormenor. */
 function CartaoDestaque({ d }: { d: Destaque }) {
   return (

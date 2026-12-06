@@ -237,11 +237,3 @@ export function storeDemo(): Store {
     apagarFoto: async () => undefined,
   };
 }
-
-export function limparDemo() {
-  try {
-    localStorage.removeItem(CHAVE_DEMO);
-  } catch {
-    /* ignorar */
-  }
-}

@@ -12,9 +12,12 @@ export interface FiltroCategoria {
   tema?: string;
 }
 
+/** Tira os acentos ("Inglés" → "Ingles"). Base das comparações de texto da app. */
+export const semAcentos = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+
 /** Texto sem acentos e em minúsculas, para comparar. */
 export function normalizar(s: string | null | undefined): string {
-  return (s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+  return semAcentos(s ?? '').toLowerCase().trim();
 }
 
 /** O tema só conta como subcategoria se for diferente da marca. */

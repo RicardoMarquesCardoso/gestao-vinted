@@ -59,6 +59,9 @@ export function lerNumero(s: string | number | null | undefined): number {
   return Number.isFinite(n) ? n : 0;
 }
 
+/** Fração em percentagem inteira: 0.374 → "37%". */
+export const fmtPct = (x: number) => `${Math.round(x * 100)}%`;
+
 export function plural(n: number, um: string, varios: string) {
   return `${fmtNum(n)} ${n === 1 ? um : varios}`;
 }

@@ -25,6 +25,7 @@
 //     "Retirar da …" (só aviso: nunca se retira sozinho, regra do Ricardo).
 
 import { diasEntre } from './calc';
+import { igual } from './sincronizar';
 import type { Anuncio, Conta, Dados, EstadoProduto, PeriodoAnuncio, Plataforma, Produto } from './types';
 
 // ---------- Plataformas ----------
@@ -139,7 +140,6 @@ export function resumoDoProduto(
   return { estado: 'anunciado', conta_id: pr.conta_id, preco_anuncio: pr.preco ?? p.preco_anuncio, data_anuncio: pr.inicio.slice(0, 10) };
 }
 
-const mesmo = (a: unknown, b: unknown) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /**
  * Liga os anúncios aos produtos (ao carregar e depois de cada gravação): cada produto fica com os
@@ -155,7 +155,7 @@ export function ligarAnuncios(d: Dados): Dados {
     const meus = idx.get(p.id) ?? [];
     const periodos = periodosDe(meus);
     const resumo = resumoDoProduto(p, meus.filter(estaAberto));
-    if (mesmo(p.anuncios, periodos) && mesmo(p.estado, resumo.estado) && mesmo(p.conta_id, resumo.conta_id) && mesmo(p.preco_anuncio, resumo.preco_anuncio) && mesmo(p.data_anuncio, resumo.data_anuncio))
+    if (igual(p.anuncios, periodos) && igual(p.estado, resumo.estado) && igual(p.conta_id, resumo.conta_id) && igual(p.preco_anuncio, resumo.preco_anuncio) && igual(p.data_anuncio, resumo.data_anuncio))
       return p;
     mudou = true;
     return { ...p, ...resumo, anuncios: periodos };

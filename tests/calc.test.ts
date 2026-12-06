@@ -5,7 +5,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  distribuirCompra, repartir, lucroVenda, liquidoVenda, estadoAposVendas, estadoAposNovaVenda, usoConta,
+  distribuirCompra, repartir, lucroVenda, liquidoVenda, estadoAposVendas, usoConta,
   periodoConta, intervaloDe, estatisticas, chaveComparacao, unidadesDisponiveis,
 } from '../src/lib/calc.ts';
 import type { Conta, Produto, Venda, Dados } from '../src/lib/types.ts';
@@ -69,14 +69,6 @@ test('estado do produto acompanha as vendas', () => {
   assert.equal(estadoAposVendas({ ...p, estado: 'vendido', data_anuncio: '2026-01-02' }, [venda({ estado: 'cancelada' })]), 'anunciado');
   assert.equal(estadoAposVendas({ ...p, estado: 'vendido' }, [venda({ estado: 'cancelada' })]), 'por_anunciar');
   assert.equal(unidadesDisponiveis(p, [venda({})]), 1);
-});
-
-test('venda nova de um produto com várias unidades: as que sobram voltam a por anunciar', () => {
-  const p = produto({ quantidade: 3, estado: 'anunciado' });
-  assert.equal(estadoAposNovaVenda(p, [venda({})]), 'por_anunciar');
-  assert.equal(estadoAposNovaVenda(p, [venda({}), venda({ id: 'v2' }), venda({ id: 'v3' })]), 'vendido');
-  assert.equal(estadoAposNovaVenda({ ...p, quantidade: 1 }, [venda({})]), 'vendido');
-  assert.equal(estadoAposNovaVenda({ ...p, estado: 'por_anunciar' }, [venda({})]), 'por_anunciar');
 });
 
 test('períodos das contas', () => {

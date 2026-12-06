@@ -28,7 +28,10 @@ export const DIAS_PROMOCAO_NOVA = 7;
  */
 export const EXTRA_POR_LOJA: Record<string, number> = { continente: 10, 'el corte ingles': 0 };
 
-/** Nome da loja sem acentos, maiúsculas nem espaços nas pontas ("El Corte Inglés" → "el corte ingles"). */
+/**
+ * Nome da loja sem acentos, maiúsculas nem espaços nas pontas ("El Corte Inglés" → "el corte ingles").
+ * Fica escrita à parte de propósito: tem de dar sempre o mesmo que a função SQL chave_loja.
+ */
 export const chaveLoja = (loja: string) => loja.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
 
 /** true se os dois nomes são a mesma loja. */

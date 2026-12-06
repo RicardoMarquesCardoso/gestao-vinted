@@ -10,20 +10,11 @@ import {
   codigoBotaoWallapop,
   cortar,
   dadosWallapop,
-  eContaWallapop,
   escalaoPeso,
   estadoWallapop,
 } from '../src/lib/wallapop';
 
 const set = { nome: 'Castelo dos Cavaleiros do Leão', set_numero: '10305', tema: 'Icons', condicao: 'Novo e selado', marca: 'LEGO' };
-
-test('contas Wallapop pelo nome "TITULAR (Wallapop)"', () => {
-  assert.equal(eContaWallapop('RM1 (Wallapop)'), true);
-  assert.equal(eContaWallapop('rm1 ( wallapop )'), true);
-  assert.equal(eContaWallapop('RM1'), false);
-  assert.equal(eContaWallapop('RM1 (eBay)'), false);
-  assert.equal(eContaWallapop(null), false);
-});
 
 test('cortar respeita o limite e não deixa palavras a meio', () => {
   assert.equal(cortar('curto', 50), 'curto');

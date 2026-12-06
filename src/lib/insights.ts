@@ -1,45 +1,17 @@
 // Destaques das Análises: frases curtas com números, calculadas a partir das vendas, do stock e
 // dos anúncios (sem textos a explicar, pedido do Ricardo: só os dados que interessam).
 //
-// - periodoAnterior: o período com que se compara (para as setas ▲▼ nos números do topo).
 // - desempenhoTemas: por tema (ou marca), vendas, lucro, ROI, dias até vender e rentabilidade por
 //   ano. É o que alimenta o gráfico "Rentabilidade vs. tempo" e os destaques melhor/pior tema.
 // - destaques: a lista de cartões (melhor e pior tema, preço final vs. anunciado, tempo anunciado,
 //   stock parado, ritmo das contas, maior aposta).
 
-import { custoUnitario, diasEntre, emInventario, lucroVenda, somarDias, unidadesDisponiveis, usoConta, vendaValida } from './calc';
+import { custoUnitario, diasEntre, emInventario, lucroVenda, mediana, somarDias, unidadesDisponiveis, usoConta, vendaValida } from './calc';
 import type { Intervalo } from './calc';
-import { fmtEuro, plural } from './format';
+import { fmtEuro, fmtPct as pct, plural } from './format';
 import type { Dados, Produto, Venda } from './types';
 
-/** Mediana de uma lista de números (null se vazia). */
-export function mediana(xs: number[]): number | null {
-  if (!xs.length) return null;
-  const s = [...xs].sort((a, b) => a - b);
-  const m = Math.floor(s.length / 2);
-  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
-}
-
 const dentro = (d: string, i: Intervalo) => (!i.inicio || d >= i.inicio) && (!i.fim || d <= i.fim);
-
-/**
- * Período com que se compara: períodos longos (6 meses ou mais, ex.: "Este ano") comparam-se com
- * as mesmas datas do ano anterior; os curtos com o período igual imediatamente antes.
- * "Sempre" (sem início) não tem comparação.
- */
-export function periodoAnterior(i: Intervalo, hoje: string): Intervalo | null {
-  if (!i.inicio) return null;
-  const fim = i.fim ?? hoje;
-  const dias = diasEntre(i.inicio, fim);
-  if (dias >= 180) {
-    const menosUmAno = (d: string) => `${+d.slice(0, 4) - 1}${d.slice(4)}`;
-    return { inicio: menosUmAno(i.inicio), fim: menosUmAno(fim) };
-  }
-  return { inicio: somarDias(i.inicio, -(dias + 1)), fim: somarDias(i.inicio, -1) };
-}
-
-/** Variação relativa entre dois valores (null se não dá para comparar). */
-export const variacao = (agora: number, antes: number) => (antes > 0 ? agora / antes - 1 : null);
 
 export interface DesempenhoTema {
   nome: string;
@@ -95,7 +67,6 @@ export interface Destaque {
   detalhe: string;
 }
 
-const pct = (x: number) => `${Math.round(x * 100)}%`;
 const MIN_VENDAS_TEMA = 3;
 
 /** Preço por que se vendeu ÷ preço anunciado nessa altura (do período de anúncio fechado com a venda). */

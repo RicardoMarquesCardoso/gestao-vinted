@@ -10,6 +10,7 @@
 //   lucro da venda  = líquido − custo unitário × unidades vendidas
 //   Só contam vendas "concluídas" (as canceladas/devolvidas valem 0).
 
+import { produtoNovo } from './anuncio';
 import { naCategoria, normalizar } from './categorias';
 import type { FiltroCategoria } from './categorias';
 import { dataLocal } from './format';
@@ -84,16 +85,6 @@ export function estadoAposVendas(p: Produto, vendas: Venda[]): EstadoProduto {
   return p.estado;
 }
 
-/**
- * Estado do produto depois de uma VENDA NOVA (Vendi / Registar venda). Anuncia-se 1 unidade de
- * cada vez: se o produto estava anunciado e ainda sobram unidades, a unidade anunciada foi a que se
- * vendeu, por isso as que sobram voltam a "por anunciar" (pedido do Ricardo). Sem unidades: vendido.
- */
-export function estadoAposNovaVenda(p: Produto, vendas: Venda[]): EstadoProduto {
-  const estado = estadoAposVendas(p, vendas);
-  return estado === 'anunciado' && unidadesDisponiveis(p, vendas) > 0 ? 'por_anunciar' : estado;
-}
-
 /** Está em stock (por anunciar ou anunciado). */
 export const emInventario = (p: Produto) => p.estado === 'por_anunciar' || p.estado === 'anunciado';
 
@@ -124,7 +115,21 @@ export function chaveComparacao(p: Pick<Produto, 'set_numero' | 'nome'>) {
   return `nome:${p.nome.trim().toLowerCase().replace(/\s+/g, ' ')}`;
 }
 
+/**
+ * Chave do set para planos e fotografias: o set (ou nome) e se é novo ou usado. As fotografias são
+ * do set (servem a todas as unidades iguais) e os planos decidem-se por set + condição.
+ */
+export const chavePlano = (p: Produto) => `${chaveComparacao(p)}|${produtoNovo(p) ? 'novo' : 'usado'}`;
+
 // ---------- Compras ----------
+
+/** Mediana de uma lista de números (null se vazia). Usada nas Análises, nas avaliações e na calibração do eBay. */
+export function mediana(xs: number[]): number | null {
+  if (!xs.length) return null;
+  const s = [...xs].sort((a, b) => a - b);
+  const m = Math.floor(s.length / 2);
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
 
 /** Total pago numa compra. */
 /**

@@ -108,15 +108,6 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .topo-movel, .barra-movel { display: none; }
 
 .marca { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.01em; padding: 0 8px; }
-.marca-tijolo {
-  width: 26px; height: 18px; border-radius: 4px; background: var(--tijolo); position: relative; flex: none;
-  box-shadow: inset 0 -3px 0 var(--tijolo-escuro);
-}
-.marca-tijolo::before, .marca-tijolo::after {
-  content: ''; position: absolute; top: -5px; width: 8px; height: 6px; border-radius: 2px 2px 0 0; background: var(--tijolo);
-}
-.marca-tijolo::before { left: 3px; }
-.marca-tijolo::after { right: 3px; }
 .marca-grande { font-size: 1.4rem; padding: 0; margin-bottom: 4px; }
 .marca .logo { flex: none; }
 .marca-grande .logo { width: 40px; height: 40px; }
@@ -216,7 +207,6 @@ input[type='checkbox'] { width: 18px; height: 18px; min-height: 0; accent-color:
   .ic-nome { grid-column: 1 / 4; }
   .ic-nome ~ .btn-icone { grid-column: 4; grid-row: 1; }
   .ic-set { grid-column: 1; }
-  .ic-cond { grid-column: 2 / 4; }
   .ic-qtd { grid-column: 1; }
   .ic-preco { grid-column: 2 / 4; }
   .ic-custo { grid-column: 1 / -1; text-align: left; }
@@ -392,12 +382,8 @@ input[type='checkbox'] { width: 18px; height: 18px; min-height: 0; accent-color:
 .grafico-leitura { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
 .grafico-leitura strong { font-size: 1.15rem; }
 .grafico-area { position: relative; height: 160px; display: flex; gap: 4px; }
-.grafico-zero { position: absolute; left: 0; right: 0; border-top: 1px solid var(--texto-3); z-index: 1; pointer-events: none; }
 .grafico-coluna { flex: 1; position: relative; border: 0; background: transparent; cursor: pointer; padding: 0; border-radius: 4px; }
 .grafico-coluna:hover, .grafico-coluna.ativa { background: var(--superficie-2); }
-.grafico-barra { position: absolute; left: 18%; right: 18%; background: var(--barra); border-radius: 4px 4px 0 0; opacity: 0.8; min-height: 1px; }
-.grafico-barra.neg { background: var(--barra-neg); border-radius: 0 0 4px 4px; }
-.grafico-coluna.ativa .grafico-barra { opacity: 1; }
 .grafico-eixo { display: flex; gap: 4px; margin-top: 6px; }
 .grafico-eixo span { flex: 1; text-align: center; font-size: 0.7rem; color: var(--texto-3); white-space: nowrap; overflow: hidden; }
 .grafico-eixo span.ativa { color: var(--texto); font-weight: 600; }
@@ -502,10 +488,9 @@ input[type='date']::-webkit-date-and-time-value { text-align: left; }
 }
 
 /* ---------- Grupos no inventário ---------- */
-.filtro-caixa { padding: 0 6px; white-space: nowrap; }
-.grelha-produtos > li.grupo-aberto { grid-column: 1 / -1; }
 .produto-grupo.ativo { border-color: var(--primario); }
-.grupo-pilha { position: relative; flex: none; }
+/* Pilha de fotos dos produtos iguais, centrada na altura do cartão (como nos cartões simples) */
+.grupo-pilha { position: relative; flex: none; align-self: center; width: 76px; height: 76px; }
 .grupo-pilha::before {
   content: ''; position: absolute; inset: 4px -4px -4px 4px; border-radius: 9px; background: var(--superficie-2);
   border: 1px solid var(--linha); z-index: 0;
@@ -515,25 +500,6 @@ input[type='date']::-webkit-date-and-time-value { text-align: left; }
   position: absolute; z-index: 2; right: -6px; bottom: -6px; min-width: 28px; padding: 2px 7px; border-radius: 99px;
   background: var(--primario); color: var(--primario-texto); font-weight: 700; font-size: 0.8rem; text-align: center;
 }
-.grupo-itens {
-  list-style: none; margin: 8px 0 4px; padding: 4px 12px; background: var(--superficie); border: 1px solid var(--linha);
-  border-radius: 12px;
-}
-.grupo-linha { display: flex; align-items: center; gap: 10px; }
-.grupo-linha + .grupo-linha { border-top: 1px solid var(--linha); }
-.grupo-linha-info {
-  flex: 1; min-width: 0; display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 10px 0; background: none; border: 0; cursor: pointer; text-align: left;
-}
-@media (max-width: 640px) {
-  .filtro-caixa { grid-column: 1 / -1; }
-  .grupo-linha-info .linha-direita .etiqueta { display: none; }
-  /* No telemóvel, nas unidades de um grupo aberto, fica só a bolinha (o texto não cabe) */
-  .grupo-linha-info .linha-direita .sinal .truncar { display: none; }
-}
-.grelha-produtos > li.grupo-aberto > .produto { height: auto; }
-/* A foto fica centrada na altura do cartão (como nos cartões simples) */
-.grupo-pilha { align-self: center; width: 76px; height: 76px; }
 .grupo-pilha > .produto-foto { width: 76px; height: 76px; }
 
 /* ---------- Simplificação dos formulários ---------- */
@@ -554,9 +520,6 @@ input[type='date']::-webkit-date-and-time-value { text-align: left; }
   .ic-preco { grid-column: 3 / 5; }
   .ic-custo { grid-column: 1 / -1; text-align: left; }
 }
-.grupo-painel { margin: 8px 0 4px; }
-.grupo-acoes { display: flex; gap: 8px; margin-bottom: 8px; flex-wrap: wrap; }
-.grupo-painel .grupo-itens { margin: 0; }
 .icone-marca { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 1.6rem; line-height: 1; }
 .icone-marca small { font-size: 0.7rem; color: var(--texto-3); font-weight: 600; }
 .janela-rodape label.btn { cursor: pointer; }
@@ -584,8 +547,6 @@ input[type='date']::-webkit-date-and-time-value { text-align: left; }
 .vendi-resumo { margin: 16px 0 0; color: var(--texto-2); font-variant-numeric: tabular-nums; }
 .segmentos-largos button.ativo { background: var(--primario); color: var(--primario-texto); }
 .abas-produtos { margin-bottom: 12px; }
-.filtros-inv .filtro-largo { grid-column: 1 / -1; }
-.filtros-inv-1 { grid-template-columns: 1fr; }
 .filtros-inv-1 { grid-template-columns: 1fr auto; }
 .filtros-inv-1 .filtro-procura { grid-column: auto; }
 .ver-outros { text-align: center; margin: 18px 0 0; }
@@ -811,9 +772,6 @@ input[type='date']::-webkit-date-and-time-value { text-align: left; }
 .fotos-com-acoes .fotos-galeria img.img-ref { object-fit: cover !important; }
 .fotos-com-acoes .fotos-galeria .foto-vazia { background: var(--superficie-2); }
 .acoes-fotos-coluna { grid-column: 2; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; }
-/* Detalhe do grupo: só a foto, ao centro, com 3/4 da largura */
-.fotos-sem-acoes { grid-template-columns: 1fr; justify-items: center; }
-.fotos-sem-acoes .fotos-galeria { width: 75%; }
 /* Centrar as fotos sem cortar o início quando são muitas e se deslizam */
 .fotos-galeria > :first-child { margin-left: auto; }
 .fotos-galeria > :last-child { margin-right: auto; }
@@ -830,7 +788,6 @@ input[type='date']::-webkit-date-and-time-value { text-align: left; }
 .promo-linha .linha-botao { flex: 1; min-width: 0; }
 .quebrar { overflow-wrap: anywhere; }
 .codigo { background: var(--superficie-2); border-radius: 8px; padding: 10px 12px; font-size: 0.8rem; overflow-x: auto; white-space: pre; margin: 8px 0; }
-.segmentos-lojas { margin-bottom: 8px; }
 .texto-conta { display: grid; gap: 8px; padding: 10px 0; border-bottom: 1px solid var(--linha, #e6e2d8); }
 /* Linhas da promoção: tocar abre o detalhe do set */
 .avaliar-promo .clicavel { cursor: pointer; }
@@ -839,9 +796,6 @@ input[type='date']::-webkit-date-and-time-value { text-align: left; }
 
 /* Links do set no detalhe do produto (Vinted, eBay, Brickset, LEGO), centrados por baixo das fotos */
 .links-set { text-align: center; margin: -6px 0 12px; font-size: 0.85rem; }
-
-/* Legenda pequena por baixo da imagem de referência (quando ainda não há fotos nossas) */
-.legenda-referencia { text-align: center; font-size: 0.75rem; margin: -8px 0 6px; }
 
 /* Detalhe de um grupo: resumo e tabela dos produtos (tocar numa linha abre o produto) */
 .grupo-resumo { margin: 0 0 12px; }
@@ -874,7 +828,6 @@ input[type='date']::-webkit-date-and-time-value { text-align: left; }
 .dispersao .grelha { stroke: var(--linha); stroke-width: 0.6; }
 .dispersao .eixo-zero { stroke: var(--texto-3); stroke-width: 0.8; }
 .dispersao .eixo-texto { fill: var(--texto-3); font-size: 8px; font-variant-numeric: tabular-nums; }
-.dispersao .eixo-titulo { fill: var(--texto-3); font-size: 7.5px; }
 .dispersao .ponto { cursor: pointer; }
 .dispersao .ponto-alvo { fill: transparent; }
 .dispersao .ponto-marca { fill: var(--primario); fill-opacity: 0.55; stroke: var(--superficie); stroke-width: 1.5; }

@@ -1,15 +1,14 @@
 // O que acontece aos anúncios quando se vende (Vendi e Registar venda), nov/2026.
 //
 // Junta as regras de lib/anuncios.ts (operacoesVenda) com o que só se sabe aqui: que unidades
-// ficam em stock depois da venda (lib/calc.ts) e o que é "o mesmo set" (chavePlano, lib/plano.ts:
+// ficam em stock depois da venda (lib/calc.ts) e o que é "o mesmo set" (chavePlano, lib/calc.ts:
 // mesmo n.º ou nome e mesma condição, porque as fotos são do set).
 //
 // Devolve as linhas a gravar: primeiro os anúncios, depois os produtos (o vendido e, se for o caso,
 // a unidade igual em stock que recebeu os anúncios das outras plataformas).
 
 import { abertosDoProduto, nomePlataforma, operacoesVenda } from './anuncios';
-import { emInventario, unidadesDisponiveis } from './calc';
-import { chavePlano } from './plano';
+import { chavePlano, emInventario, unidadesDisponiveis } from './calc';
 import type { Anuncio, Dados, Plataforma, Produto, Venda } from './types';
 
 export function depoisDaVenda(

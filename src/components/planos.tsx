@@ -10,9 +10,9 @@ import { useMemo, useState } from 'react';
 import { fmtData, fmtEuro, hoje, lerNumero, plural } from '../lib/format';
 import { chavePokemon, entradaPokemon, idsPokemon, precoPokemon, urlImagemTcg, useMercado } from '../lib/investimento';
 import type { ProdutoTcg } from '../lib/investimento';
-import { chaveComparacao, custoUnitario, somarDias } from '../lib/calc';
+import { chaveComparacao, chavePlano, custoUnitario, somarDias } from '../lib/calc';
 
-import { CHAVE_ADIADAS, CHAVE_PLANOS, CHAVE_POKEMON_IDS, CHAVE_PVPS, chavePlano, pvpDoProduto, mesAno, planosManuais, resumoAnuncio, sinais, sugerirPlano, tarefas, tarefasAdiadas } from '../lib/plano';
+import { CHAVE_ADIADAS, CHAVE_PLANOS, CHAVE_POKEMON_IDS, CHAVE_PVPS, pvpDoProduto, mesAno, planosManuais, resumoAnuncio, sinais, sugerirPlano, tarefas, tarefasAdiadas } from '../lib/plano';
 import type { Contexto, Plano, PlanoManual, Sinal, Tarefa } from '../lib/plano';
 import type { Produto } from '../lib/types';
 import { abertosDoProduto, fecharAnuncio, ondeAnunciado } from '../lib/anuncios';

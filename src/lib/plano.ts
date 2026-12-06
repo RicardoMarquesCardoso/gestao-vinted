@@ -14,8 +14,8 @@
 // construir-se, daí a janela de 12 meses. Para sets especiais que não são exclusivos (ex.: com uma
 // minifigura muito procurada), decide-se à mão (planos manuais).
 import { produtoNovo } from './anuncio';
-import { chaveComparacao, custoUnitario, diasEntre, emInventario, somarDias, unidadesDisponiveis, vendaValida } from './calc';
-import { fmtEuro } from './format';
+import { chaveComparacao, chavePlano, custoUnitario, diasEntre, emInventario, somarDias, unidadesDisponiveis, vendaValida } from './calc';
+import { fmtEuro, fmtPct as pct } from './format';
 import { eMiniatura } from './fotos';
 import { ultimoResultado } from './memo';
 import { descontoEbayEfetivo, idsPokemon, infoMercado, precoPokemon } from './investimento';
@@ -107,8 +107,6 @@ export const regrasPlano = (defs: Definicao[]): RegrasPlano => ({ ...REGRAS_PADR
 export const planosManuais = (defs: Definicao[]) => obj<Record<string, PlanoManual>>(defs, CHAVE_PLANOS) as Record<string, PlanoManual>;
 export const tarefasAdiadas = (defs: Definicao[]) => obj<Adiadas>(defs, CHAVE_ADIADAS) as Adiadas;
 
-/** Chave do plano: o set (ou nome) e se é novo ou usado. */
-export const chavePlano = (p: Produto) => `${chaveComparacao(p)}|${produtoNovo(p) ? 'novo' : 'usado'}`;
 
 export interface Contexto {
   dados: Pick<Dados, 'produtos' | 'vendas' | 'definicoes'> & { contas?: Dados['contas']; anuncios?: Dados['anuncios'] };
@@ -136,7 +134,6 @@ export interface Plano {
   manual: boolean;
 }
 
-const pct = (x: number) => `${Math.round(x * 100)}%`;
 const arredEuro = (x: number) => (x >= 20 ? Math.round(x) : Math.round(x * 2) / 2);
 const mesAno = (d: string) => {
   const m = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];

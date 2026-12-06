@@ -1,7 +1,7 @@
 // Análise de investimento: quanto rende cada euro e durante quanto tempo fica preso.
 import { useEffect, useState } from 'react';
 import { produtoNovo } from './anuncio';
-import { chaveComparacao, custoUnitario, custoVenda, diasEntre, emInventario, liquidoVenda, unidadesDisponiveis, vendaValida } from './calc';
+import { chaveComparacao, custoUnitario, custoVenda, diasEntre, emInventario, liquidoVenda, mediana, unidadesDisponiveis, vendaValida } from './calc';
 import type { Dados, Produto } from './types';
 
 // ---------- Dados de mercado (gerados todos os dias pela GitHub Action "mercado") ----------
@@ -260,12 +260,11 @@ export function calibrarEbay(dados: Pick<Dados, 'produtos' | 'vendas'>, mercado:
     }
     const racios = [...porSet.values()].map((x) => x.racios.reduce((a, b) => a + b, 0) / x.racios.length);
     if (racios.length < MIN_SETS_CALIBRACAO) return null;
-    racios.sort((a, b) => a - b);
     const n = racios.length;
-    const mediana = n % 2 ? racios[(n - 1) / 2] : (racios[n / 2 - 1] + racios[n / 2]) / 2;
+    const med = mediana(racios)!; // há pelo menos MIN_SETS_CALIBRACAO rácios
     const naData = [...porSet.values()].filter((x) => x.naData).length;
     // Entre 0% e 70% de desconto, arredondado às centésimas
-    return { desconto: Math.round(Math.min(Math.max(1 - mediana, 0), 0.7) * 100) / 100, sets: n, dias, naData, mesmaFase: n - naData };
+    return { desconto: Math.round(Math.min(Math.max(1 - med, 0), 0.7) * 100) / 100, sets: n, dias, naData, mesmaFase: n - naData };
   };
   // Preferir as vendas do último ano (preços mais atuais); se forem poucas, os últimos 2 anos
   const r = medir(365) ?? medir(730);
@@ -274,7 +273,8 @@ export function calibrarEbay(dados: Pick<Dados, 'produtos' | 'vendas'>, mercado:
 }
 
 
-const numeroBase = (s: string) => s.trim().replace(/-\d+$/, '');
+/** N.º do set sem a variante ("75192-1" → "75192"). */
+export const numeroBase = (s: string) => s.trim().replace(/-\d+$/, '');
 
 export function infoMercado(m: Mercado | null, setNumero: string | null, hoje: string): InfoMercado | null {
   if (!m || !setNumero) return null;
